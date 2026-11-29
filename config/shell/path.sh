@@ -18,6 +18,7 @@ $HOME/.local/state/nix/profile/bin:\
 /etc/profiles/per-user/$USER/bin:\
 /nix/var/nix/profiles/default/bin:\
 /run/current-system/sw/bin:\
+$HOME/.elan/bin:\
 $HOME/.cargo/bin:\
 $HOME/.poetry/bin:\
 ${XDG_DATA_HOME:-$HOME/.local/share}/pnpm/bin:\
