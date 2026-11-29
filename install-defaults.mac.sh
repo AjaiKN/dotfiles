@@ -58,7 +58,7 @@ defaults_write() {
 
 ## editor settings
 IFS=$'\n'
-for domain in com.microsoft.{VSCode,VSCodeInsiders} org.gnu.Emacs com.jetbrains.{WebStorm,rubymine} com.rstudio.{desktop,RStudio} $(defaults domains | sed 's/, /\n/g' | grep -iw 'rstudio\|jetbrains\|vim\|macvim\|emacs\|IDE\|eclipse\|vscode.*\|visual-studio.*\|textmate\|bbedit\|pulsar\|lapce\|noto\|neovim\|nvim\|neovide\|zed\|coteditor\|nova\|cursor\|sublime\|code\|visualstudio\|xcode'); do
+for domain in com.microsoft.{VSCode,VSCodeInsiders} org.gnu.Emacs com.jetbrains.{WebStorm,rubymine} com.rstudio.{desktop,RStudio} com.github.wez.wezterm $(defaults domains | sed 's/, /\n/g' | grep -iw 'rstudio\|jetbrains\|vim\|macvim\|emacs\|IDE\|eclipse\|vscode.*\|visual-studio.*\|textmate\|bbedit\|pulsar\|lapce\|noto\|neovim\|nvim\|neovide\|zed\|coteditor\|nova\|cursor\|sublime\|code\|visualstudio\|xcode'); do
 	# By default, holding down a key lets you open accents instead of
 	# repeating the key. But especially with vim keybindings, that's annoying.
 	defaults_write "$domain" ApplePressAndHoldEnabled -bool false
