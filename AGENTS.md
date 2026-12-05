@@ -42,6 +42,7 @@ In recent history (`git log`), the first line is consistently `scope: descriptio
   - `~/Library/LaunchAgents/dev.ajai.emacsdaemonserver.plist` (symlink to `macos-library/LaunchAgents/dev.ajai.emacsdaemonserver.plist`) — the main/GUI daemon, default `emacsclient` socket.
   - `~/Library/LaunchAgents/dev.ajai.emacsdaemonterm.plist` (symlink to `macos-library/LaunchAgents/dev.ajai.emacsdaemonterm.plist`) — a separate daemon for terminal clients, reached via `emacsclient --socket-name=term`.
   - For Linux, the same two daemons are run using systemd - see `config/systemd/user/emacs@.service`.
-- **You should usually use `emacsclient`, not `emacs`/`emacs --batch`**, for evaluating elisp, checking parens, byte-compiling, etc. — there's usually a live server to talk to. You may wish to start your own server/daemon for testing.
+- **You should usually use `emacsclient`, not `emacs`/`emacs --batch`**, for evaluating elisp, checking parens, byte-compiling, etc. — there's usually a live server to talk to.
+  - You may wish to start your own server/daemon for testing. Especially on the VM (as described in private/dot-home/AGENTS.md), you _should_ do that if one isn't already running.
 - Editing a config `.el` file does **not** hot-reload into the running daemon(s). You can verify a fix against the live daemon via `emacsclient --eval ...`.
 - Since state (buffers, hooks, rings, etc.) persists indefinitely across "sessions" in this daemon model, in-memory state can go stale relative to the source files in ways that a fresh `emacs` invocation would never exhibit — e.g. an old buffer created before a fix was loaded can still carry forward pre-fix behavior (buffer-local hooks, variables) until it's actually killed/recreated.
