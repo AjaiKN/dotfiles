@@ -195,7 +195,6 @@ Forked from Doom's deleted module of the same name
 *** 🐁🚧 [[./tools/quarto][quarto]]: scientific publishing with Quarto
 *** [[./tools/regex][regex]]: tools for working with regular expressions - converting between Perl-style (PCRE) regex syntax, Emacs regex syntax, and Emacs [[https://www.gnu.org/software/emacs/manual/html_node/elisp/Regular-Expressions.html][rx]] syntax
 *** 🕰 [[./tools/stgit][stgit]]: integration with [[https://stacked-git.github.io/][stacked git]].
-*** [[./tools/upload][upload]]: fork of doom's ~:tools upload~ module
 *** 🐁 [[./tools/vim-file-locals][vim-file-locals]]: apply Vim-style modelines using [[https://github.com/abougouffa/emacs-vim-file-locals][vim-file-locals]]
 ** :ui
 *** ⭐🐁 [[./ui/blamer][blamer]]: [[https://github.com/Artawower/blamer.el][blamer]] package (inline git blame for the current line)

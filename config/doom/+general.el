@@ -2173,6 +2173,22 @@ current buffer, killing it."
       (kill-current-buffer)
       (sqlite-mode-open-file file-name))))
 
+;;; ssh-deploy (:tools upload)
+;; :tools upload (at startup) and ssh-deploy itself (when loaded) mark its
+;; variables as safe file-local variables. That isn't safe: `ssh-deploy-script'
+;; accepts any lambda, and `ssh-deploy-root-remote' plus upload-on-save would
+;; let a .dir-locals.el send my files anywhere. So undo it both times; Emacs
+;; will ask before applying them.
+(when (modulep! :tools upload)
+  (defun akn/ssh-deploy-unmark-safe-local-variables ()
+    (mapatoms (lambda (sym)
+                (when (and (get sym 'safe-local-variable)
+                           (string-prefix-p "ssh-deploy-" (symbol-name sym)))
+                  (put sym 'safe-local-variable nil)))))
+  (akn/ssh-deploy-unmark-safe-local-variables)
+  (after! ssh-deploy
+    (akn/ssh-deploy-unmark-safe-local-variables)))
+
 ;;; automatically make #! script executable
 
 (akn/remove-hook 'after-save-hook #'executable-make-buffer-file-executable-if-script-p)
