@@ -965,6 +965,48 @@ or creates it if it does not exist."
   (put 'hs.hotkey.bind 'fennel-indent-function 'defun)
   (put 'bind 'fennel-indent-function 'defun))
 
+;;; pdf
+
+;; Without epdfinfo, `+pdf--install-epdfinfo-a' falls back to
+;; `fundamental-mode'. Fall back to `doc-view-mode' instead.
+(defadvice! akn/pdf-fall-back-to-doc-view-a (&rest _)
+  :after #'+pdf--install-epdfinfo-a
+  (when (eq major-mode 'fundamental-mode)
+    ;; `doc-view-fit-page-to-window' seems to error if we call `doc-view-mode'
+    ;; immediately, so use a timer.
+    (run-with-timer 0 nil (lambda (buf)
+                            (when (buffer-live-p buf)
+                              (with-current-buffer buf (doc-view-mode))))
+                    (current-buffer))))
+
+(after! pdf-tools
+  (map! :map pdf-view-mode-map
+        :mniev "<right>" #'pdf-view-next-page-command
+        :mniev "<left>"  #'pdf-view-previous-page-command
+        :mniev "_"       #'pdf-view-shrink))
+
+;; Often when I have a pdf open in emacs, it's changing regularly and
+;; I want it to update immediately when it changes.
+;; (e.g. compiling from latex)
+(add-hook! '(pdf-view-mode-hook doc-view-mode-hook)
+           #'auto-revert-mode)
+(setq-hook! '(pdf-view-mode-hook doc-view-mode-hook)
+  auto-revert-interval 0.4)
+
+;;;; doc-view
+
+(after! doc-view
+  (map! :map doc-view-mode-map
+        :nm "-" #'doc-view-shrink
+        :nm "_" #'doc-view-shrink
+        :nm "k" #'doc-view-previous-page
+        :nm "j" #'doc-view-next-page)
+
+  (add-hook! 'doc-view-mode-hook
+             #'doc-view-fit-page-to-window)
+  (setq-hook! 'doc-view-mode-hook
+    doc-view-continuous t))
+
 ;;; python
 (after! python
   (setopt python-fill-docstring-style 'django)

@@ -190,8 +190,6 @@ Flags:
 **** +sync: automatically install the relevant Mason packages every time you run ~doom sync~
 *** 🐁 [[./tools/mise][mise]]: integration for [[https://mise.jdx.dev/][mise]] (dev tool/environment version manager)
 Puts mise's shims on ~PATH~ / ~exec-path~, and automatically trusts mise/tool-version config files when you save them.
-*** ⭐ [[./tools/pdf][pdf]]: viewing PDFs in Emacs
-Forked from Doom's ~:tools pdf~ module.
 *** ⭐ [[./tools/prodigy][prodigy]]: managing external services (e.g. starting a development server that you use all the time)
 Forked from Doom's deleted module of the same name
 *** 🐁🚧 [[./tools/quarto][quarto]]: scientific publishing with Quarto
