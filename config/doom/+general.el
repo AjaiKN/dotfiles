@@ -2758,6 +2758,20 @@ there's no need for `markdown-mode' to reduplicate the effort."
 
 (setq server-kill-new-buffers nil)
 
+(add-hook! 'server-done-hook
+  (defun akn/server-kill-git-commit-buffer-h ()
+    "Kill a finished commit-message buffer.
+
+Because `server-kill-new-buffers' is nil, finishing a commit with
+\\[with-editor-finish] only buries COMMIT_EDITMSG; it stays alive with
+`git-commit-mode' on. `magit-commit' pops up any such buffer instead of
+showing its transient, so the next \"c\" in magit would reopen the old
+message. (Making `server-kill-new-buffers' buffer-local wouldn't help:
+`server-buffer-done' reads it outside the buffer.)"
+    (when (bound-and-true-p git-commit-mode)
+      (set-buffer-modified-p nil)
+      (kill-buffer))))
+
 ;; With multiple files, emacsclient only displays the first one, so the rest
 ;; wouldn't be in the frame's buffer list (which hides them from bufferlo) or the
 ;; window's buffer history (which hides them from the tab line).
