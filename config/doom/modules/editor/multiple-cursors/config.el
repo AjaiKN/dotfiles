@@ -129,6 +129,8 @@
                 (ess-smart-comma . evil-mc-execute-call)
                 ;; :lang org
                 (evil-org-delete . evil-mc-execute-default-evil-delete)
+                (+org/return . evil-mc-execute-default-call)
+                (+org/shift-return)
 
                 (akn/backward-delete-char1 . evil-mc-execute-default-evil-delete)
                 (sp-backward-kill-sexp) (sp-backward-sexp) (sp-forward-sexp)

@@ -2163,7 +2163,7 @@ Also see `+default/find-file-under-here'."
 
 ;;; sqlite
 ;; https://christiantietze.de/posts/2024/01/emacs-sqlite-mode-open-sqlite-files-automatically/
-(add-to-list 'magic-mode-alist '("\\`SQLite format 3\x00" . akn/sqlite-view-file-magically))
+(add-to-list 'magic-mode-alist '("SQLite format 3\x00" . akn/sqlite-view-file-magically))
 (defun akn/sqlite-view-file-magically ()
   "Runs `sqlite-mode-open-file' on the file name visited by the
 current buffer, killing it."
@@ -2172,6 +2172,22 @@ current buffer, killing it."
     (let ((file-name buffer-file-name))
       (kill-current-buffer)
       (sqlite-mode-open-file file-name))))
+
+;;; ssh-deploy (:tools upload)
+;; :tools upload (at startup) and ssh-deploy itself (when loaded) mark its
+;; variables as safe file-local variables. That isn't safe: `ssh-deploy-script'
+;; accepts any lambda, and `ssh-deploy-root-remote' plus upload-on-save would
+;; let a .dir-locals.el send my files anywhere. So undo it both times; Emacs
+;; will ask before applying them.
+(when (modulep! :tools upload)
+  (defun akn/ssh-deploy-unmark-safe-local-variables ()
+    (mapatoms (lambda (sym)
+                (when (and (get sym 'safe-local-variable)
+                           (string-prefix-p "ssh-deploy-" (symbol-name sym)))
+                  (put sym 'safe-local-variable nil)))))
+  (akn/ssh-deploy-unmark-safe-local-variables)
+  (after! ssh-deploy
+    (akn/ssh-deploy-unmark-safe-local-variables)))
 
 ;;; automatically make #! script executable
 
@@ -2742,6 +2758,20 @@ there's no need for `markdown-mode' to reduplicate the effort."
 
 (setq server-kill-new-buffers nil)
 
+(add-hook! 'server-done-hook
+  (defun akn/server-kill-git-commit-buffer-h ()
+    "Kill a finished commit-message buffer.
+
+Because `server-kill-new-buffers' is nil, finishing a commit with
+\\[with-editor-finish] only buries COMMIT_EDITMSG; it stays alive with
+`git-commit-mode' on. `magit-commit' pops up any such buffer instead of
+showing its transient, so the next \"c\" in magit would reopen the old
+message. (Making `server-kill-new-buffers' buffer-local wouldn't help:
+`server-buffer-done' reads it outside the buffer.)"
+    (when (bound-and-true-p git-commit-mode)
+      (set-buffer-modified-p nil)
+      (kill-buffer))))
+
 ;; With multiple files, emacsclient only displays the first one, so the rest
 ;; wouldn't be in the frame's buffer list (which hides them from bufferlo) or the
 ;; window's buffer history (which hides them from the tab line).
@@ -2894,12 +2924,6 @@ it to the window."
                         buffer-file-name))))
       (kill-buffer (current-buffer))
       (set-buffer buf))))
-
-;;; magic-mode-alist
-
-;; might speed it up slightly
-(akn/remove-from-list 'magic-mode-alist '("#compdef " . sh-mode))
-(add-to-list          'magic-mode-alist '("\\`#compdef " . sh-mode))
 
 ;;; ediff
 

@@ -4,7 +4,7 @@
 (package! ess-R-data-view :pin "d6e98d3ae1e2a2ea39a56eebcdb73e99d29562e9")
 (package! ess-view-data :pin "9d12c80097b532a5af4561a8c65f1862cb414c7a")
 (package! essgd :pin "d9a3729ebaeeeec78984f00508cf2785bc7e8978")
-(package! polymode :pin "8cb72fa5dcc0d98746c680043dc121edc7621e3a")
+(package! polymode :pin "b313feab15a83e2ab8dfa2be92b3f0481af192ad")
 (package! poly-R :pin "fee0b6e99943fa49ca5ba8ae1a97cbed5ed51946")
 
 (when (modulep! +stan)
