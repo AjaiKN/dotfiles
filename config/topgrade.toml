@@ -204,7 +204,7 @@ only = [
   # "pkgit",
   # "pre_commit_gc",
   # "rcm",
-  # "remotes",
+  "remotes",
   # "rtcl",
   # "sera",
   # "sheldon",
@@ -240,7 +240,7 @@ only = [
 first = ["system", "brew_cask"]
 
 # Run these steps after all others
-# last = ["system"]
+last = ["remotes"]
 
 # Ignore failures for these steps
 # ignore_failures = ["powershell"]
@@ -333,7 +333,7 @@ auto_retry = 0
 
 # Custom commands
 [commands]
-"Brew Cask - wezterm@nightly --greedy-latest" = "brew upgrade --cask wezterm@nightly --greedy-latest"
+"Brew Cask - wezterm@nightly --greedy-latest" = "if brew list --cask --versions wezterm@nightly >/dev/null; then brew upgrade --cask wezterm@nightly --greedy-latest; else echo 'wezterm@nightly not installed with brew'; fi"
 "Dotfiles" = "~/.dotfiles/pull"
 # "yt-dlp" = "yt-dlp --update-to nightly"
 
