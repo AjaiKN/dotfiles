@@ -79,8 +79,11 @@ case "$OSTYPE" in
 		alias getfacl="\ls -G -lde@"
 		;;
 	(*)
-		akn_try_ls_args gls --color=tty --group-directories-first --hyperlink=auto ||
+		akn_try_ls_args ls --color=tty --group-directories-first --hyperlink=auto ||
+			akn_try_ls_args ls --color=tty --group-directories-first ||
+			akn_try_ls_args gls --color=tty --group-directories-first --hyperlink=auto ||
 			akn_try_ls_args gls --color=tty --group-directories-first ||
+			akn_try_ls_args colorls -G ||
 			akn_try_ls_args ls -G
 		;;
 esac
