@@ -181,7 +181,6 @@ is-at-least 4.3 && plugin zsh-users/zsh-history-substring-search
 plugin $DOTFILES/vendor/zap
 plugin omz-clipboard
 plugin omz-functions
-plugin omz-grep
 plugin omz-history
 plugin omz-key-bindings
 # disable in mistty: https://mistty.readthedocs.io/en/latest/shells.html#id11
