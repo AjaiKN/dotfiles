@@ -491,7 +491,7 @@ If a prefix argument is provided, ask before reverting hunk."
 ;;; forge
 
 (after! forge
-  (add-hook! 'forge-topic-list-mode-hook #'+word-wrap-mode))
+  (add-hook! 'forge-topics-mode-hook #'+word-wrap-mode))
 
 ;;; fugitive
 
