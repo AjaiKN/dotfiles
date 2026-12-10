@@ -226,18 +226,6 @@ So to get the string deleted after a change, use M-y or C-p."
     (when was-visual-block
       (call-interactively #'rectangle-mark-mode))))
 
-;;; evil-snipe
-
-;; TODO: PR or issue
-;; HACK: evil-snipe 95fcfae moved the obsolete aliases `evil-snipe-mode-map'
-;; and `evil-snipe-override-mode-map' above the globalized modes, so
-;; `define-globalized-minor-mode' picks them up and registers the *local*
-;; keymaps for the always-on global modes. That makes snipe's bindings active
-;; even in `evil-snipe-disabled-modes' (e.g. "s" in magit).
-(after! evil-snipe
-  (dolist (mode '(evil-snipe-mode evil-snipe-override-mode))
-    (setq minor-mode-map-alist (assq-delete-all mode minor-mode-map-alist))))
-
 ;;; evil-quickscope
 (use-package! evil-quickscope
   :after-call doom-first-input-hook
