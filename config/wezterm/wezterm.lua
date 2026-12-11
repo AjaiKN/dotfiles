@@ -94,9 +94,19 @@ local kkp_super_shift_down= act.SendString(csi .. '1;2B')
 local kkp_super_backspace = act.SendString(csi .. '127;9u')
 local kkp_super_enter     = kkp_super('\r')
 
+-- get_foreground_process_name() is nil for multiplexer (e.g. SSHMUX) panes, so
+-- fall back to the WEZTERM_PROG user var (set by shell integration, and
+-- forwarded through the mux) and then the pane title.
+local function foreground_program(pane)
+  return pane:get_foreground_process_name()
+    or (pane:get_user_vars() or {}).WEZTERM_PROG
+    or pane:get_title()
+    or ''
+end
+
 local function if_kkp(yes, no)
   return wezterm.action_callback(function (win, pane)
-    local process = pane:get_foreground_process_name()
+    local process = foreground_program(pane)
     if process:find("emacs") or process:find("vim") then
       win:perform_action(yes, pane)
     else
