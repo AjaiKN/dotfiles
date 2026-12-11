@@ -38,6 +38,12 @@ export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share/:/usr/share/}"
 export XDG_CONFIG_DIRS="${XDG_CONFIG_DIRS:-/etc/xdg}"
 # XDG_RUNTIME_DIR
+export XDG_BIN_HOME="${XDG_BIN_HOME:-$HOME/.local/bin}" # non-standard
+
+if [ -e /System ]; then # macOS
+	export XDG_DATA_DIRS="$XDG_DATA_DIRS:$HOME/Library/Application Support:/Library/Application Support"
+	export XDG_CONFIG_DIRS="$XDG_CONFIG_DIRS:$HOME/Library/Application Support:$HOME/Library/Preferences:/Library/Application Support:/Library/Preferences"
+fi
 
 ## brew
 # shellcheck source=./brew.sh
