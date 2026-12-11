@@ -255,3 +255,11 @@ function print_path() {
 	# shellcheck disable=SC2001
 	echo "$PATH" | sed 's/:/\n/g'
 }
+
+if command -v batcat >/dev/null 2>&1; then
+	if ! command -v bat >/dev/null 2>&1; then
+		alias bat="batcat"
+	fi
+elif command -v bat >/dev/null 2>&1; then
+	alias batcat="bat"
+fi
