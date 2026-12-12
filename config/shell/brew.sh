@@ -1,7 +1,7 @@
 # shellcheck shell=sh
 
 # brew
-if [ -z "$HOMEBREW_PREFIX" ] || ! [ -e "$HOMEBREW_PREFIX"/bin/brew ]; then
+if [ -z "${HOMEBREW_PREFIX:-}" ] || ! [ -e "$HOMEBREW_PREFIX"/bin/brew ]; then
 	if [ -e /System ]; then
 		# macOS
 		if [ -e /opt/homebrew/bin/brew ]; then export HOMEBREW_PREFIX=/opt/homebrew
