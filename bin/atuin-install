@@ -3,7 +3,7 @@
 # https://setup.atuin.sh/
 # https://github.com/atuinsh/atuin/releases/latest/download/atuin-installer.sh
 
-set -euo pipefail
+set -eu
 
 # shellcheck source=../config/shell/envvars.sh
 . "$DOTFILES/config/shell/envvars.sh"
