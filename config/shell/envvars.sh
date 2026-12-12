@@ -74,15 +74,15 @@ was_set_by_emacs_witheditor() {
 }
 
 my_editor=
-if [ -n "$INSIDE_EMACS" ] && was_set_by_emacs_witheditor "$EDITOR"; then
+if [ -n "${INSIDE_EMACS:-}" ] && was_set_by_emacs_witheditor "${EDITOR:-}"; then
 	my_editor="$EDITOR"
-elif [ -n "$INSIDE_EMACS" ] && was_set_by_emacs_witheditor "$GIT_EDITOR"; then
+elif [ -n "${INSIDE_EMACS:-}" ] && was_set_by_emacs_witheditor "${GIT_EDITOR:-}"; then
 	my_editor="$GIT_EDITOR"
-elif [ -n "$INSIDE_EMACS" ] && was_set_by_emacs_witheditor "$VISUAL"; then
+elif [ -n "${INSIDE_EMACS:-}" ] && was_set_by_emacs_witheditor "${VISUAL:-}"; then
 	my_editor="$VISUAL"
-elif [ -n "$INSIDE_EMACS" ] && command -v emacsclient >/dev/null 2>&1; then
+elif [ -n "${INSIDE_EMACS:-}" ] && command -v emacsclient >/dev/null 2>&1; then
 	my_editor="emacsclient"
-elif [ "$TERM_PROGRAM" = "vscode" ] && command -v code >/dev/null 2>&1; then
+elif [ "${TERM_PROGRAM:-}" = "vscode" ] && command -v code >/dev/null 2>&1; then
 	my_editor="code --wait"
 elif command -v sw_vers >/dev/null 2>&1 && command -v emacsclient >/dev/null 2>&1 && [ -x "$DOTFILES/bin/emacs-term" ]; then
 	my_editor="$DOTFILES/bin/emacs-term"
@@ -102,7 +102,7 @@ elif command -v code >/dev/null 2>&1; then
 	my_editor="code --wait"
 fi
 
-if [ -n "$my_editor" ]; then
+if [ -n "${my_editor:-}" ]; then
 	EDITOR="$my_editor"
 	export EDITOR
 
