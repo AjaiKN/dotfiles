@@ -144,5 +144,13 @@ export AQUA_GLOBAL_CONFIG="${AQUA_GLOBAL_CONFIG:-}:${XDG_CONFIG_HOME:-$HOME/.con
 # for WikiShield
 export OLLAMA_ORIGINS="https://*.wikipedia.org"
 
+export ATUIN_NO_MODIFY_PATH=1
+export ATUIN_INSTALL_DIR="$HOME/.local/bin"
+export ATUIN_BIN_DIR="$ATUIN_INSTALL_DIR/atuin"
+export ATUIN_CONFIG_DIR="$XDG_CONFIG_HOME/atuin"
+export ATUIN_HOME="$XDG_DATA_HOME/atuin"
+# export ATUIN_HOME="/tmp/atuin-home"
+# export ATUIN_CONFIG_DIR="/tmp/atuin-config"
+
 ## AKN_SHELL_ENVVARS_LOADED
 export AKN_SHELL_ENVVARS_LOADED=1

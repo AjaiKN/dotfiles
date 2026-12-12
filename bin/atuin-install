@@ -1,0 +1,57 @@
+#!/bin/sh
+
+# https://setup.atuin.sh/
+# https://github.com/atuinsh/atuin/releases/latest/download/atuin-installer.sh
+
+set -euo pipefail
+
+# shellcheck source=../config/shell/envvars.sh
+. "$DOTFILES/config/shell/envvars.sh"
+export PATH="$HOME/.local/bin:$PATH"
+
+[ -e "$ATUIN_CONFIG_DIR"/config.toml ]
+
+export ATUIN_PRINT_VERBOSE=yes
+
+zap -f ~/.atuin
+mkdir -p "$XDG_STATE_HOME"/atuin/logs
+mkdir -p "$ATUIN_HOME"
+cd "$ATUIN_HOME"
+if [ -L data ] || ! [ -e data ]; then
+	zap -f data &&
+		ln -s . data
+fi
+if [ -L config.toml ] || ! [ -e config.toml ]; then
+	zap -f config.toml &&
+		ln -s "$ATUIN_CONFIG_DIR"/config.toml config.toml
+fi
+
+install_script=$(curl --proto '=https' --tlsv1.2 -LsSf https://github.com/atuinsh/atuin/releases/latest/download/atuin-installer.sh) || return
+echo "$install_script" | sh
+
+zap -f ~/.atuin
+
+atuin login
+
+zap -f ~/.atuin
+
+confirm() {
+	printf '%s (y/n) ' "$1"
+	read -r REPLY
+	case "$REPLY" in
+		y*) : ;;
+		*) return 2 ;;
+	esac
+}
+
+atuin sync
+
+if confirm "Import zsh history? (only do this once, or there'll be duplicates)"; then
+	zsh -c 'HISTFILE="$HOME"/.zsh_my_history atuin import zsh'
+fi
+if confirm "Import bash history? (only do this once, or there'll be duplicates)"; then
+	bash -c 'HISTFILE="$HOME"/.bash_my_history atuin import bash'
+fi
+
+atuin sync
+atuin status
