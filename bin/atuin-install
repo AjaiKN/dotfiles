@@ -46,12 +46,40 @@ confirm() {
 
 atuin sync
 
-if confirm "Import zsh history? (only do this once, or there'll be duplicates)"; then
-	zsh -c 'HISTFILE="$HOME"/.zsh_my_history atuin import zsh'
-fi
-if confirm "Import bash history? (only do this once, or there'll be duplicates)"; then
-	bash -c 'HISTFILE="$HOME"/.bash_my_history atuin import bash'
+set +x
+
+if [ -e ~/.zsh_my_history ]; then
+	if confirm "Import ~/.zsh_my_history? (only do this once, or there'll be duplicates)"; then
+		(
+			set -x
+			zsh -c 'HISTFILE="$HOME"/.zsh_my_history atuin import zsh'
+		)
+	fi
+elif [ -e ~/.zsh_history ]; then
+	if confirm "Import ~/.zsh_history? (only do this once, or there'll be duplicates)"; then
+		(
+			set -x
+			zsh -c 'HIST="$HOME"/.zsh_history atuin import zsh'
+		)
+	fi
 fi
 
+if [ -e ~/.bash_my_history ]; then
+	if confirm "Import ~/.bash_my_history? (only do this once, or there'll be duplicates)"; then
+		(
+			set -x
+			bash -c 'HISTFILE="$HOME"/.bash_my_history atuin import bash'
+		)
+	fi
+elif [ -e ~/.bash_history ]; then
+	if confirm "Import ~/.bash_history? (only do this once, or there'll be duplicates)"; then
+		(
+			set -x
+			bash -c 'HIST="$HOME"/.bash_history atuin import bash'
+		)
+	fi
+fi
+
+set -x
 atuin sync
 atuin status
