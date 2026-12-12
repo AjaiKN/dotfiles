@@ -15,7 +15,7 @@ if [ -z "${HOMEBREW_PREFIX:-}" ] || ! [ -e "$HOMEBREW_PREFIX"/bin/brew ]; then
 	fi
 fi
 
-if [ -x "$HOMEBREW_PREFIX"/bin/brew ]; then
+if [ -n "${HOMEBREW_PREFIX:-}" ] && [ -x "$HOMEBREW_PREFIX"/bin/brew ]; then
 	# eval "$("$HOMEBREW_PREFIX"/bin/brew shellenv)"
 	#OR:
 	export HOMEBREW_CELLAR="$HOMEBREW_PREFIX"/Cellar
