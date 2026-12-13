@@ -213,6 +213,17 @@ if ! shopt -oq posix; then
 	elif [ -f /etc/bash_completion ]; then
 		# shellcheck source=/dev/null
 		. /etc/bash_completion
+	elif [[ -r "${HOMEBREW_PREFIX:-}/etc/profile.d/bash_completion.sh" ]]; then
+		# https://docs.brew.sh/Shell-Completion
+		# shellcheck source=/dev/null
+		source "$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh"
+	else
+		# bash-completion isn't installed; load the completions eagerly
+		for _akn_completion in /etc/bash_completion.d/* ${HOMEBREW_PREFIX:+"$HOMEBREW_PREFIX/etc/bash_completion.d/"*} "$XDG_CONFIG_HOME"/bash/completions/* "$DOTFILES"/config/bash/completions/*; do
+			# shellcheck source=/dev/null
+			[[ -r "$_akn_completion" ]] && source "$_akn_completion"
+		done
+		unset _akn_completion
 	fi
 fi
 

@@ -152,5 +152,7 @@ export ATUIN_HOME="$XDG_DATA_HOME/atuin"
 # export ATUIN_HOME="/tmp/atuin-home"
 # export ATUIN_CONFIG_DIR="/tmp/atuin-config"
 
+export BASH_COMPLETION_USER_DIR="$DOTFILES/config/bash:$XDG_CONFIG_HOME/bash:$XDG_DATA_HOME/bash-completion"
+
 ## AKN_SHELL_ENVVARS_LOADED
 export AKN_SHELL_ENVVARS_LOADED=1
