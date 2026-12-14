@@ -74,15 +74,15 @@ was_set_by_emacs_witheditor() {
 }
 
 my_editor=
-if [ -n "$INSIDE_EMACS" ] && was_set_by_emacs_witheditor "$EDITOR"; then
+if [ -n "${INSIDE_EMACS:-}" ] && was_set_by_emacs_witheditor "${EDITOR:-}"; then
 	my_editor="$EDITOR"
-elif [ -n "$INSIDE_EMACS" ] && was_set_by_emacs_witheditor "$GIT_EDITOR"; then
+elif [ -n "${INSIDE_EMACS:-}" ] && was_set_by_emacs_witheditor "${GIT_EDITOR:-}"; then
 	my_editor="$GIT_EDITOR"
-elif [ -n "$INSIDE_EMACS" ] && was_set_by_emacs_witheditor "$VISUAL"; then
+elif [ -n "${INSIDE_EMACS:-}" ] && was_set_by_emacs_witheditor "${VISUAL:-}"; then
 	my_editor="$VISUAL"
-elif [ -n "$INSIDE_EMACS" ] && command -v emacsclient >/dev/null 2>&1; then
+elif [ -n "${INSIDE_EMACS:-}" ] && command -v emacsclient >/dev/null 2>&1; then
 	my_editor="emacsclient"
-elif [ "$TERM_PROGRAM" = "vscode" ] && command -v code >/dev/null 2>&1; then
+elif [ "${TERM_PROGRAM:-}" = "vscode" ] && command -v code >/dev/null 2>&1; then
 	my_editor="code --wait"
 elif command -v sw_vers >/dev/null 2>&1 && command -v emacsclient >/dev/null 2>&1 && [ -x "$DOTFILES/bin/emacs-term" ]; then
 	my_editor="$DOTFILES/bin/emacs-term"
@@ -102,7 +102,7 @@ elif command -v code >/dev/null 2>&1; then
 	my_editor="code --wait"
 fi
 
-if [ -n "$my_editor" ]; then
+if [ -n "${my_editor:-}" ]; then
 	EDITOR="$my_editor"
 	export EDITOR
 
@@ -143,6 +143,16 @@ export AQUA_GLOBAL_CONFIG="${AQUA_GLOBAL_CONFIG:-}:${XDG_CONFIG_HOME:-$HOME/.con
 
 # for WikiShield
 export OLLAMA_ORIGINS="https://*.wikipedia.org"
+
+export ATUIN_NO_MODIFY_PATH=1
+export ATUIN_INSTALL_DIR="$HOME/.local/bin"
+export ATUIN_BIN_DIR="$ATUIN_INSTALL_DIR/atuin"
+export ATUIN_CONFIG_DIR="$XDG_CONFIG_HOME/atuin"
+export ATUIN_HOME="$XDG_DATA_HOME/atuin"
+# export ATUIN_HOME="/tmp/atuin-home"
+# export ATUIN_CONFIG_DIR="/tmp/atuin-config"
+
+export BASH_COMPLETION_USER_DIR="$DOTFILES/config/bash:$XDG_CONFIG_HOME/bash:$XDG_DATA_HOME/bash-completion"
 
 ## AKN_SHELL_ENVVARS_LOADED
 export AKN_SHELL_ENVVARS_LOADED=1
