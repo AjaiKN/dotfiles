@@ -22,6 +22,10 @@ else
 fi
 
 if [[ -o interactive ]]; then
+	# Debian/Ubuntu's /etc/zsh/zshrc runs compinit unless this is set; we do
+	# our own in plugins/__compinit.zsh.
+	skip_global_compinit=1
+
 	### choosing a theme
 	# version >= 5.1
 	if [[ $ZSH_VERSION == (5.<1->*|<6->.*) && $TERM != dumb && -z $RSTUDIO && ( -z $INSIDE_EMACS || $INSIDE_EMACS == vterm* || $INSIDE_EMACS == ghostel* ) ]]; then
