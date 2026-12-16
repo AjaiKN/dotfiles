@@ -1,13 +1,75 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2317
 
-source "$HOME/.config/shell/env.sh"
+## DOTFILES
+if [ -n "${AKN_BUNDLED:-}" ]; then
+	# Bundled into one file by scripts/bundle, so there's no checkout to find.
+	# Non-empty so env.sh loads the (inlined) envvars.sh, which then guesses
+	# DOTFILES as usual.
+	export DOTFILES="${DOTFILES:-$HOME/.dotfiles}"
+	# ~/.inputrc isn't ours; use the copy embedded in the bundle. (Via a temp
+	# file, since readline doesn't fully read an inputrc from a pipe like <(...).)
+	if [[ $- == *i* ]] && __akn_inputrc=$(mktemp "${TMPDIR:-/tmp}/akn-inputrc.XXXXXX"); then
+		__akn_bundled_file dot-home/.inputrc >"$__akn_inputrc" && bind -f "$__akn_inputrc"
+		rm -f "$__akn_inputrc"
+		unset __akn_inputrc
+	fi
+	# Nested bash shells can't read this bundle, so they download it again (from
+	# $AKN_BUNDLE_URL), using the eval form since bash 3.2 can't read a pipe this
+	# big. (--rcfile only affects interactive shells, so `bash script` is unchanged.)
+	__akn_bundle_url() { printf '%s\n' "${AKN_BUNDLE_URL:-https://dotfiles.ajai.dev/bashrc}"; }
+	bash() { command bash --rcfile <(echo "eval \"\$(curl -fsSL $(__akn_bundle_url))\"") "$@"; }
+	# Likewise for ~/.tmux.conf. tmux only reads its config when starting a
+	# server, so use our own server (-L) rather than the account's usual one.
+	# New panes get the bundle the same way as nested bash shells.
+	tmux() {
+		command tmux -L akn -f <(
+			__akn_bundled_file dot-home/.tmux.conf
+			cat <<EOF
+set -g default-shell '$BASH'
+set -g default-command "exec '$BASH' --rcfile <(echo 'eval \\"\\\$(curl -fsSL $(__akn_bundle_url))\\"')"
+EOF
+		) "$@"
+	}
+	# And for vim and neovim, which both use the vimrc (the nvim config isn't
+	# bundled). AKN_BUNDLED tells the vimrc not to set up plugins.
+	vim() { AKN_BUNDLED=1 command vim -u <(__akn_bundled_file config/vim/vimrc) "$@"; }
+	nvim() { AKN_BUNDLED=1 command nvim -u <(__akn_bundled_file config/vim/vimrc) "$@"; }
+else
+	# Find DOTFILES from this file's real location, so this also works without
+	# install-files.sh, e.g. `bash --rcfile /tmp/dotfiles/config/bash/.bashrc`.
+	__akn_bashrc=${BASH_SOURCE[0]}
+	while [ -L "$__akn_bashrc" ]; do
+		__akn_link=$(readlink "$__akn_bashrc")
+		case $__akn_link in
+			/*) __akn_bashrc=$__akn_link ;;
+			*) __akn_bashrc=$(dirname "$__akn_bashrc")/$__akn_link ;;
+		esac
+	done
+	DOTFILES=$(cd -P "$(dirname "$__akn_bashrc")/../.." && pwd -P) && export DOTFILES
+	unset __akn_bashrc __akn_link
+	# Not installed (or a different checkout than the installed one)
+	if [ "$HOME/.bashrc" -ef "$DOTFILES/config/bash/.bashrc" ]; then
+		unset AKN_DOTFILES_UNINSTALLED
+	else
+		AKN_DOTFILES_UNINSTALLED=1
+		# so that zsh (including the `exec zsh` below) uses this checkout too
+		export ZDOTDIR="$DOTFILES/config/zsh"
+		# ~/.inputrc isn't ours
+		export INPUTRC="$DOTFILES/dot-home/.inputrc"
+		[[ $- == *i* ]] && bind -f "$INPUTRC"
+	fi
+fi
+
+source "$DOTFILES/config/shell/env.sh"
 
 # https://planet.kde.org/siosms-blog-2023-12-21-dont-change-your-login-shell-use-a-modern-terminal-emulator/
 # Only trigger if:
 if
 	# - This shell is interactive
 	[[ $- == *i* ]] &&
+		# - We're not running from scripts/bundle's output (zsh would load the host's zsh config)
+		[[ -z ${AKN_BUNDLED:-} ]] &&
 		# # - We're not in a login shell
 		# ! shopt -q login_shell &&
 		# - AKN_INSIDE_ZSH isn't defined (so that `exec bash` from inside zsh doesn't trigger it)
@@ -83,7 +145,18 @@ HISTTIMEFORMAT='%F %T '
 
 ### HISTFILE
 # https://news.ycombinator.com/item?id=33186412
-export HISTFILE="$HOME/.bash_my_history"
+__akn_old_histfile=${HISTFILE-}
+HISTFILE="$HOME/.bash_my_history"
+# If this is sourced into an already-running shell (e.g. `eval`ing the bundle),
+# its history was loaded from a different file; reload it from ours
+if [[ $- == *i* && $__akn_old_histfile != "$HISTFILE" && -n $(HISTTIMEFORMAT='' history 1) ]]; then
+	history -c
+	history -r
+fi
+unset __akn_old_histfile
+# Not exported (and un-exported if inherited that way), so that child shells
+# like zsh don't read and write bash's history file
+export -n HISTFILE
 
 ## Settings
 # check the window size after each command and, if necessary,
@@ -140,6 +213,17 @@ if ! shopt -oq posix; then
 	elif [ -f /etc/bash_completion ]; then
 		# shellcheck source=/dev/null
 		. /etc/bash_completion
+	elif [[ -r "${HOMEBREW_PREFIX:-}/etc/profile.d/bash_completion.sh" ]]; then
+		# https://docs.brew.sh/Shell-Completion
+		# shellcheck source=/dev/null
+		source "$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh"
+	else
+		# bash-completion isn't installed; load the completions eagerly
+		for _akn_completion in /etc/bash_completion.d/* ${HOMEBREW_PREFIX:+"$HOMEBREW_PREFIX/etc/bash_completion.d/"*} "$XDG_CONFIG_HOME"/bash/completions/* "$DOTFILES"/config/bash/completions/*; do
+			# shellcheck source=/dev/null
+			[[ -r "$_akn_completion" ]] && source "$_akn_completion"
+		done
+		unset _akn_completion
 	fi
 fi
 
@@ -244,9 +328,14 @@ if command -v fzf >/dev/null 2>&1; then
 fi
 
 ## fasd
+if [ -n "${AKN_BUNDLED:-}" ]; then
+	# Inlined by scripts/bundle; when sourced, fasd defines a `fasd` function
+	. "$DOTFILES/vendor/fasd/fasd"
+fi
 if command -v fasd >/dev/null 2>&1; then
 	fasd_cache="${XDG_CACHE_HOME:-$HOME/.cache}/fasd-init-bash"
-	if [ "$(command -v fasd)" -nt "$fasd_cache" ] || [ ! -s "$fasd_cache" ]; then
+	if [ "$(command -v fasd)" -nt "$fasd_cache" ] || [ ! -s "$fasd_cache" ] || [ -n "${AKN_BUNDLED:-}" ]; then
+		mkdir -p "${fasd_cache%/*}"
 		fasd --init posix-alias bash-hook bash-ccomp bash-ccomp-install >| "$fasd_cache"
 	fi
 	source "$fasd_cache"
@@ -254,7 +343,7 @@ if command -v fasd >/dev/null 2>&1; then
 fi
 
 ## ~/.config/shell/rc.sh
-source "$HOME/.config/shell/rc.sh"
+source "$DOTFILES/config/shell/rc.sh"
 
 ## mise
 unset __MISE_ORIG_PATH # Leaving this set has resulted in some confusing behavior sometimes
@@ -317,7 +406,7 @@ fi
 
 ## Guix
 
-. "$HOME/.config/shell/guix.sh"
+. "$DOTFILES/config/shell/guix.sh"
 
 ### Automatically added by the Guix install script.
 if [ -n "$GUIX_ENVIRONMENT" ]; then

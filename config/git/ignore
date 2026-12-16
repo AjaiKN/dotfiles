@@ -18,6 +18,8 @@ flycheck_*
 .project
 .projectile-cache.eld
 
+.claude
+
 ## gitignore.io #############################
 
 # Created by https://www.toptal.com/developers/gitignore/api/macos,linux,direnv,emacs,vim,gpg,visualstudiocode,backup,diff,git,kate,mercurial,patch,ssh
@@ -94,10 +96,10 @@ flycheck_*.el
 # $ git config --global mergetool.keepBackup false
 
 # Created by git when using merge tools for conflicts
-*.BACKUP.*
-*.BASE.*
-*.LOCAL.*
-*.REMOTE.*
+*.BACKUP.[0-9]*
+*.BASE.[0-9]*
+*.LOCAL.[0-9]*
+*.REMOTE.[0-9]*
 *_BACKUP_*.txt
 *_BASE_*.txt
 *_LOCAL_*.txt
@@ -219,3 +221,5 @@ tags
 
 ![iI]con
 !/server/
+
+**/.claude/settings.local.json

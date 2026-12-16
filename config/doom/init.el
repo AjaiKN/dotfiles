@@ -16,12 +16,28 @@
           initial-major-mode 'fundamental-mode
           initial-scratch-message nil)
     (advice-add #'display-startup-echo-area-message :override #'ignore)
-    (advice-add #'display-startup-screen :override #'ignore)
-    (define-advice setopt--set (:around (fn &rest args) inhibit-load-symbol -90)
-      (let ((custom-load-recursion t))
-        (apply fn args)))))
+    (advice-add #'display-startup-screen :override #'ignore)))
 
 (add-load-path! "./lisp")
+
+;; Older libgccjit (e.g. 14.3, bundled by build-emacs-for-macos) guesses the
+;; macOS version as Darwin major - 9, which is wrong since Apple's renumbering
+;; (Darwin 27 -> "-mmacosx-version-min=18.0"), so clang rejects it and all
+;; native compilation fails. Pass the real version explicitly.
+;; Remove this once the Emacs.app's bundled libgccjit is new enough to get the
+;; version right (build-emacs-for-macos takes it from the nixpkgs in its
+;; flake.nix). To check: comment this out, restart, and see whether
+;; (native-compile '(lambda (x) x)) still fails.
+;; https://github.com/caldwell/build-emacs/issues/158
+;; https://gcc.gnu.org/bugzilla/show_bug.cgi?id=120645
+(when (and (eq system-type 'darwin) (featurep 'native-compile))
+  ;; `native-comp-driver-options' is defined in comp.el, which isn't loaded yet.
+  (with-eval-after-load 'comp
+    (when-let* ((version (ignore-errors
+                           (car (process-lines "sw_vers" "-productVersion")))))
+      (add-to-list 'native-comp-driver-options
+                   (concat "-mmacosx-version-min=" version)
+                   t))))
 
 (setq el-patch-use-advice t)
 (setq evil-collection-setup-minibuffer t)
@@ -48,16 +64,16 @@
           (if (featurep :system 'windows)
               (expand-file-name "doomemacs/state/" (getenv-internal "LOCALAPPDATA"))
             (expand-file-name "doom/" (xdg-state-home)))
-          doom-profile-cache-dir    (file-name-concat doom-cache-dir (unless doom--noprofile (car doom-profile)))
-          doom-profile-data-dir     (file-name-concat doom-data-dir (unless doom--noprofile (car doom-profile)))
-          doom-profile-state-dir    (file-name-concat doom-state-dir (unless doom--noprofile (car doom-profile)))
-          doom-profile-dir          (file-name-concat doom-profile-data-dir "@" (unless doom--noprofile (cdr doom-profile)))
+          doom-profile-cache-dir (doom-cache-dir (unless doom--noprofile (doom-profile-name doom-profile)))
+          doom-profile-data-dir  (doom-data-dir (unless doom--noprofile (doom-profile-name doom-profile)))
+          doom-profile-state-dir (doom-state-dir (unless doom--noprofile (doom-profile-name doom-profile)))
+          doom-profile-dir       (doom-profile-data-dir t "@" (unless doom--noprofile (doom-profile-ref doom-profile)))
           desktop-dirname           (doom-profile-state-dir t "desktop")
           pcache-directory          (doom-profile-cache-dir t "pcache/")
           doom-projectile-cache-dir (doom-profile-cache-dir t "projectile/")
           doom-sync-info-file       (doom-profile-data-dir  t "sync")
           project-list-file         (doom-profile-state-dir t "projects")
-          doom-store-dir (concat doom-data-dir "store/")
+          doom-store-dir (file-name-concat doom-profile-data-dir "store/")
           doom-profiles-generated-dir doom-data-dir
           doom-cli-log-file-format (doom-state-dir "logs/cli.%s.%s.%s"))
   (when (boundp 'doom-local-dir)
@@ -97,7 +113,11 @@
   ;; NOTE: These are regexes.
   (dolist (x '("ITERM" "TERM" "MISE" "RUBYLIB"
                "JAVA_HOME" "_P9K_SSH_TTY" "P9K_TTY"
-               "TTY" "TMPDIR"))
+               "TTY" "TMPDIR"
+               "VIRTUAL_ENV" "^CONDA_" "^_CE_" "^PYENV_VERSION" "^PYTHONHOME"
+               "^POETRY_ACTIVE" "^PIPENV_ACTIVE" "^UV_ACTIVE"
+               "^PDM_" "^HATCH_ENV_ACTIVE"
+               "^DIRENV_DIR" "^DIRENV_FILE" "^DIRENV_DIFF" "^DIRENV_WATCHES"))
     (add-to-list 'doom-env-deny x))
 
   (dolist (x '("COLORTERM"
@@ -184,7 +204,7 @@ Does it mean I should disable core.untrackedCache even though
 (defvar restart-emacs-daemon-with-tty-frames-p)
 (setq restart-emacs-daemon-with-tty-frames-p t)
 
-(defconst akn/restart-emacs-file (file-name-concat doom-cache-dir "emacs-restarting.el"))
+(defconst akn/restart-emacs-file (doom-cache-dir "emacs-restarting.el"))
 (defun akn/restart-emacs-and-then (lisp-form)
   (with-file! akn/restart-emacs-file
     (insert ";;; restarting emacs -*- lexical-binding: t; -*-\n")
@@ -249,5 +269,5 @@ Does it mean I should disable core.untrackedCache even though
          nil))
       (delete-file akn/restart-emacs-file)
     (rename-file akn/restart-emacs-file
-                 (file-name-concat doom-cache-dir "emacs-restarting-FAILED.el")
+                 (doom-cache-dir "emacs-restarting-FAILED.el")
                  'ok-if-already-exists)))

@@ -21,6 +21,10 @@ case $DOTFILES in
 esac
 export DOTFILES
 
+# On macOS, install-files.sh is noticeably faster with dash.
+sh_cmd=/bin/sh
+! [ -x /bin/dash ] || sh_cmd=/bin/dash
+
 umask 077
 
 cd "$DOTFILES"
@@ -33,11 +37,12 @@ for arg in "$@"; do
 done
 if [ -z "$no_submodules_update" ]; then
 	echo "Updating submodules..."
-	./submodules-update.sh || :
+	$sh_cmd ./submodules-update.sh || :
 fi
 
+echo
 echo "Installing files..."
-./install-files.sh --no-submodules-update "$@"
+$sh_cmd ./install-files.sh --no-submodules-update "$@"
 
 if [ ! -e ~/.gitconfig ]; then
 	(
@@ -48,18 +53,10 @@ fi
 
 if [ "$(uname -s)" = "Darwin" ]; then
 	echo
-	if [ -e "$HOME/.local/state/akn-dotfiles-confirmed-install-defaults" ] || confirm "Do you want to install my macOS defaults? This can't be undone by the uninstall script."; then
-		echo "Setting macOS defaults..."
-		./install-defaults.mac.sh
-		if ! [ -e "$HOME/.local/state/akn-dotfiles-confirmed-install-defaults" ]; then
-			echo
-			echo "In the future, my macOS defaults will always be installed without asking when you run this script. If you don't want that, delete the file $HOME/.local/state/akn-dotfiles-confirmed-install-defaults"
-			mkdir -p "$HOME/.local/state"
-			touch "$HOME/.local/state/akn-dotfiles-confirmed-install-defaults"
-		fi
-	fi
+	echo "Setting macOS defaults..."
+	./install-defaults.mac.sh
 fi
 
 echo
 echo "Setting permissions..."
-./install-permissions.sh
+$sh_cmd ./install-permissions.sh

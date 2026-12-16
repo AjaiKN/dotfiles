@@ -7,6 +7,7 @@ To download my dotfiles, you can run either of the following commands:
 <!-- sh -c "$(curl -fsSL https://dotfiles.ajai.dev/download)" -->
 ``` sh
 curl https://dotfiles.ajai.dev/download | sh
+# (URL is short for https://raw.githubusercontent.com/AjaiKN/dotfiles/refs/heads/main/download)
 ```
 
 <!-- sh -c "$(wget -qO - https://dotfiles.ajai.dev/download)" -->
@@ -14,7 +15,7 @@ curl https://dotfiles.ajai.dev/download | sh
 wget -O - https://dotfiles.ajai.dev/download | sh
 ```
 
-By default, it will download to `~/prog/dotfiles`. If you want it to download to a different directory, set the `DOTFILES` environment variable to the location the repository should go.
+It will ask where to download the repository to (default: `$DOTFILES`, or `~/prog/dotfiles` if that's unset).
 
 Or you can just clone it yourself:
 
@@ -25,15 +26,28 @@ git clone --depth=1 https://github.com/AjaiKN/dotfiles
 If you don't have git installed, you should probably install it. But you can also download my dotfiles without git:
 
 ```sh
-curl -LO 'https://github.com/AjaiKN/dotfiles/releases/latest/download/dotfiles.tar.gz'
-# OR: wget 'https://github.com/AjaiKN/dotfiles/releases/latest/download/dotfiles.tar.gz'
+curl -LO 'https://dotfiles.ajai.dev/dotfiles.tar.gz'
+# OR: wget 'https://dotfiles.ajai.dev/dotfiles.tar.gz'
+# (URL is short for https://github.com/AjaiKN/dotfiles/releases/latest/download/dotfiles.tar.gz)
 tar xf dotfiles.tar.gz
+```
+
+### Using the bash config without downloading
+
+`bundled.bashrc` is my bash config (the parts that are `source`d, plus a few other files it needs) bundled into a single file by `scripts/bundle`:
+
+```sh
+bash --rcfile <(echo 'eval "$(curl -fsSL https://dotfiles.ajai.dev/bashrc)"')
+# OR, in a running bash:
+eval "$(curl -fsSL 'https://dotfiles.ajai.dev/bashrc')"
+# (URL is short for https://github.com/AjaiKN/dotfiles/releases/latest/download/bundled.bashrc)
 ```
 
 ## Installation
 
 To install the dotfiles to your home directory, run `./install`.
 (The download script will also offer to run this for you.)
+To try them without installing, run `scripts/bash` or `scripts/zsh` instead, which start a shell using the config from the downloaded directory (the download script also offers this).
 If any of the relevant dotfiles already exist in the home directory, don't worry: the install script will prompt to ask you whether to skip that file, delete the original file, back up the original file, or [zap](https://github.com/AjaiKN/zap.sh) the original file to the trash.
 
 ## Uninstalling
@@ -48,8 +62,9 @@ NOTE: The `uninstall` script ONLY removes symlinks to my dotfiles. If you told t
 - `dot-home/`: Files that go directly in my home directory (`~`)
 - `bin/`: Custom scripts and utilities that belong in my PATH
 - `scripts/`: Scripts that _don't_ need to be in my PATH
-- `launchd/`: macOS LaunchAgents for background tasks
-- `nix/`: Nix, NixOS, and Home Manager configurations
+- `macos-library/`: Files that belong in macOS's `~/Library/` (LaunchAgents, Automator Quick Actions, etc.)
+- `nix/`: Nix, NixOS, and Home Manager configurations (experimental, I don't usually use this)
+- `guix/`: Guix Home configuration (experimental, I don't usually use this)
 - `vendor/`: Third-party dependencies
 - `private/`: A git submodule linking to a private repository containing configuration I haven't (yet) publicized
 

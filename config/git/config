@@ -39,7 +39,7 @@
 	# Push current branch to same-named branch on remote by default
 	# https://jvns.ca/blog/2024/02/16/popular-git-config-options/#push-default-simple-push-default-current-push-autosetupremote-true
 	default = current
-	# autoSetupRemote = true
+	autoSetupRemote = true
 [core]
 	autocrlf = input
 	safecrlf = warn
@@ -69,7 +69,6 @@
 	# TODO: make these automatically stage all *if there's nothing staged*
 	# inspired by magit
 	extend = commit --amend --no-edit
-	# TODO: make amend & reword commands - probably make them use git-branchless
 
 	# amend = branchless amend
 	# hide = branchless hide
@@ -89,8 +88,20 @@
 	# undo = branchless undo
 	# unhide = branchless unhide
 
+	fixup = history fixup #--update-refs=head
+	fixup-reword = history fixup --reedit-message #--update-refs=head
+	reword = history reword
+	split = history split #--update-refs=head
+	drop = history drop #--update-refs=head
+
+	toplevel = rev-parse --show-toplevel
+	dirprefix = rev-parse --show-prefix
+	superdir = rev-parse --show-superproject-working-tree
+
 	# https://blog.ipspace.net/2020/04/git-tip-word-diff.html
 	wdiff = diff --word-diff --word-diff-regex='\\w+'
+
+	ms = multistatus # see dotfiles/bin
 [merge]
 	# https://github.blog/2022-01-24-highlights-from-git-2-35/: zdiff3 (disabled b/c could be confusing sometimes maybe)
 	conflictstyle = diff3
@@ -165,3 +176,10 @@
 	# https://gist.github.com/ruediger/5647207?permalink_comment_id=5153197#gistcomment-5153197
 	# replacement for built-in
 	xfuncname = "^.*(\\b(((public|protected|private|static)\\s+){1,4}function\\s+[_A-Za-z][_A-Za-z0-9]+\\b\\s*\\()).*$"
+
+[includeIf "gitdir:~/work/"]
+	path = ~/work/.gitconfig
+[includeIf "gitdir:~/prog/"]
+	path = ~/prog/.gitconfig
+[index]
+	skipHash = false # so that feature.manyFiles=true in repos' .git/config doesn't break powerlevel10k: https://github.com/romkatv/powerlevel10k#incorrect-git-status-in-prompt

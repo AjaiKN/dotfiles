@@ -201,8 +201,8 @@ the variables instead of replacing them."
   ""
   (setq list-var (akn/unquote list-var))
   (if compare-fn
-      `(cl-callf2 cl-delete ,element ,list-var :test ,compare-fn)
-    `(cl-callf2 delete ,element ,list-var)))
+      `(cl-callf2 cl-remove ,element ,list-var :test ,compare-fn)
+    `(cl-callf2 remove ,element ,list-var)))
 (akn/rotate-symbols! 'emacs-lisp-mode-hook "add-to-list" "akn/remove-from-list")
 
 (defmacro akn/remove-hook (hook function &optional _depth local)
@@ -702,6 +702,7 @@ MINOR-MODE-NAME, a symbol, is the name of a minor mode. If it ends with
 (setq akn/hooks-to-record '(doom-first-file-hook
                             doom-first-input-hook
                             doom-first-buffer-hook
+                            doom-after-modules-config-hook
                             doom-init-ui-hook
                             akn/evil-respect-line-move-visual-mode-hook
                             akn/server-quit-mode-hook
@@ -788,7 +789,8 @@ Emacs is idle; if you leave Emacs idle for 20 minutes all at once, a
 2-minute idle timer will only run once.
 
 If you want it to be run 10 times in that example, use REPEAT instead.
-It's best to specify the TIMER-NAME when using REPEAT.
+
+It's best to specify a TIMER-NAME when using EACH-IDLE or REPEAT.
 
 If STARTING-NOW is nil, then if, for example, Emacs has already been
 idle for 10 seconds when this macro is run, those 10 seconds will
@@ -1302,11 +1304,14 @@ Recurses inner lists to find strings to unpropertize."
 
 ;;;###autoload
 (defun akn/record-buffer (&optional buffer)
+  "Record BUFFER as recently used in the selected frame.
+If it's in the selected window, move it to the front of the buffer lists."
   (with-current-buffer (or buffer (current-buffer))
     (cl-pushnew (current-buffer) (frame-parameter nil 'buffer-list) :test #'eq)
     ;; window.c says: switch-to-buffer uses (select-window (selected-window)) as a
     ;; "clever" way to call record_buffer from Elisp
-    (select-window (selected-window))))
+    (when (eq (window-buffer) (current-buffer))
+      (select-window (selected-window)))))
 ;;;###autoload
 (defun akn/mark-buffer-real (&optional buffer)
   (interactive)

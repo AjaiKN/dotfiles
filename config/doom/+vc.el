@@ -55,17 +55,17 @@
 
          :desc "Magit run"          "!" #'magit-run
          :desc "Magit status here"  "RET" #'magit-status-here
-         :desc "Magit git command"  "Q" #'magit-git-command
-         :desc "Magit stash"        "Z" #'magit-stash
-         :desc "Magit quit"         "q" #'akn/magit-quit
-         :desc "Magit push"         "p" #'magit-push
-         :desc "Refresh"            "r" #'akn/vc-full-refresh
-         ;; "g c" #'magit-commit
-         ;; previously magit-branch-checkout
-         :desc "Magit branch"       "b" #'magit-branch
-         :desc "Magit ignore"       "i" #'magit-gitignore
-         :desc "Magit reset"        "O" #'magit-reset
          :desc "Magit worktree"     "%" #'magit-worktree
+         :desc "Magit branch"       "b" #'magit-branch ; previously magit-branch-checkout
+         :desc "Magit pull"         "F" #'magit-pull ; can do fetch from here too if `magit-pull-or-fetch' = t
+         :desc "Magit ignore"       "i" #'magit-gitignore
+         :desc "Magit merge"        "m" #'magit-merge
+         :desc "Magit git command"  "Q" #'magit-git-command
+         :desc "Refresh"            "r" #'akn/vc-full-refresh
+         :desc "Magit reset"        "O" #'magit-reset
+         :desc "Magit push"         "p" #'magit-push
+         :desc "Magit quit"         "q" #'akn/magit-quit
+         :desc "Magit stash"        "Z" #'magit-stash
 
          :desc "unstage hunk at point" "u" #'akn/unstage-hunk
          :desc "stage hunk at point"   "s" #'akn/stage-hunk
@@ -81,6 +81,7 @@
          :desc "Reflog current"     "l R" #'magit-reflog-current
          :desc "Reflog HEAD"        "l H" #'magit-reflog-head
          :desc "Reflog other"       "l O" #'magit-reflog-other
+         ;; :desc "List work repos"    "l w" #'akn/magit-list-work-repositories
 
          :desc "Magit amend"          "c a" #'magit-commit-amend
          :desc "Magit extend"         "c e" #'magit-commit-extend
@@ -163,6 +164,7 @@
     '(diff-hl-reference-insert :foreground "darkblue"))
   (setopt diff-hl-highlight-reference-function #'diff-hl-highlight-on-fringe))
 (after! diff-hl-margin
+  (cl-callf copy-alist diff-hl-margin-symbols-alist) ; avoid mutating quoted literal
   (setf
    (alist-get 'reference diff-hl-margin-symbols-alist) "["))
 
@@ -214,6 +216,47 @@ If a prefix argument is provided, ask before reverting hunk."
 
 ;;; magit
 
+;; (define-advice magit-list-repositories (:before (&rest _) akn/reset-a)
+;;   (kill-local-variable 'magit-repository-directories))
+;; (defun akn/magit-list-repositories-here (&optional dir)
+;;   (interactive (list default-directory))
+;;   (let ((magit-repository-directories `((,(or dir default-directory) . 3))))
+;;     (magit-list-repositories)
+;;     (setq-local magit-repository-directories magit-repository-directories)))
+;; (defun akn/magit-list-work-repositories ()
+;;   (interactive)
+;;   (let ((magit-repository-directories `(("~/work" . 2))))
+;;     (magit-list-repositories)
+;;     (setq-local magit-repository-directories magit-repository-directories)))
+
+(setq magit-repository-directories `(;("~/prog" . 2)
+                                     ;("~/.config/emacs" . 0)
+                                     ;("~/org" . 0)
+                                     ;("~/Documents/obsidian-vault/" . 0)
+                                     ("~/work" . 2))
+      magit-repolist-columns '(("↓" 3 magit-repolist-column-unpulled-from-upstream
+                                ((:right-align t)
+                                 (:sort <)))
+                               ("⇡" 3 magit-repolist-column-unpushed-to-upstream
+                                ((:right-align t)
+                                 (:sort <)))
+                               ("*" 3 magit-repolist-column-stashes
+                                ((:right-align t)
+                                 (:sort <)))
+                               ("!?+" 3 magit-repolist-column-flags nil)
+                               ("Path" 45 magit-repolist-column-path nil)
+                               ;; ("Name" 25 magit-repolist-column-ident nil)
+                               ("Version" 25 magit-repolist-column-version
+                                ((:sort magit-repolist-version<)))
+                               ("Branch" 20 magit-repolist-column-branch))
+      magit-repolist-column-flag-alist '((magit-untracked-files . "?")
+                                         (magit-unstaged-files . "!")
+                                         (magit-staged-files . "+")))
+(akn/advise-letf! magit-list-repositories (akn/a)
+  (directory-abbrev-alist `((,(directory-abbrev-make-regexp (akn/expand-file "~/prog")) . "~p/")
+                            (,(directory-abbrev-make-regexp (akn/expand-file "~/work")) . "~w/")
+                            ,@directory-abbrev-alist)))
+
 (defun akn/git-undo-last-commit (&optional args)
   (interactive (progn (require 'magit-commit) (magit-commit-arguments)))
   (require 'magit-process)
@@ -258,6 +301,9 @@ If a prefix argument is provided, ask before reverting hunk."
   ;; adding hooks that run #'magit-save-repository-buffers
   (setopt magit-save-repository-buffers 'dontask)
 
+  ;; So that magit-pull also offers some fetch suffixes.
+  (setopt magit-pull-or-fetch t)
+
   (akn/pushnew magit-no-confirm
     'safe-with-wip
     'stage-all-changes
@@ -270,32 +316,6 @@ If a prefix argument is provided, ask before reverting hunk."
     "upstream/master"
     "origin/main"
     "upstream/main")
-
-  (setq magit-repository-directories `(("~/prog" . 2)
-                                       ("~/.config/emacs" . 0)
-                                       ("~/org" . 0)
-                                       ("~/Documents/obsidian-vault/" . 0))
-        magit-repolist-columns '(("↓" 3 magit-repolist-column-unpulled-from-upstream
-                                  ((:right-align t)
-                                   (:sort <)))
-                                 ("⇡" 3 magit-repolist-column-unpushed-to-upstream
-                                  ((:right-align t)
-                                   (:sort <)))
-                                 ("*" 3 magit-repolist-column-stashes
-                                  ((:right-align t)
-                                   (:sort <)))
-                                 ("!?+" 3 magit-repolist-column-flags nil)
-                                 ("Path" 45 magit-repolist-column-path nil)
-                                 ;; ("Name" 25 magit-repolist-column-ident nil)
-                                 ("Version" 25 magit-repolist-column-version
-                                  ((:sort magit-repolist-version<)))
-                                 ("Branch" 20 magit-repolist-column-branch))
-        magit-repolist-column-flag-alist '((magit-untracked-files . "?")
-                                           (magit-unstaged-files . "!")
-                                           (magit-staged-files . "+")))
-  (akn/advise-letf! magit-list-repositories (akn/a)
-    (directory-abbrev-alist (cons `(,(directory-abbrev-make-regexp (akn/expand-file "~/prog")) . "")
-                                  directory-abbrev-alist)))
 
   (when (not (member "commit.verbose=false" magit-git-global-arguments))
     (cl-callf append magit-git-global-arguments '("-c" "commit.verbose=false")))
@@ -387,11 +407,27 @@ If a prefix argument is provided, ask before reverting hunk."
 
                ('(+magit--display-buffer-in-direction)))))))
 
+;; Magit d7e0ee3 (magit#5448) made the status buffer pass
+;; `--ignore-submodules=none', which overrides `submodule.<name>.ignore' in
+;; .gitmodules. Without the flag, git diff already shows everything unless
+;; configured otherwise, so drop it to respect per-repo settings again.
+(after! magit-status
+  (akn/remove-from-list (get 'magit-status-mode 'magit-diff-default-arguments)
+                        "--ignore-submodules=none"))
+
 (after! magit-commit
   (transient-append-suffix #'magit-commit "n"
     '("u" "Undo last" akn/git-undo-last-commit))
   (transient-append-suffix #'magit-commit "u"
     '("C-r" "Redo" akn/git-redo-commit)))
+
+(after! magit-push
+  (transient-append-suffix #'magit-push "e"
+    '("f" "Force push (TODO)" akn/magit-git-force)))
+(defun akn/magit-git-force ()
+  "TODO"
+  (interactive
+   ()))
 
 ;; When copying from a magit diff buffer, don't include the diff markers at the
 ;; beginning of the line.
@@ -455,7 +491,7 @@ If a prefix argument is provided, ask before reverting hunk."
 ;;; forge
 
 (after! forge
-  (add-hook! 'forge-topic-list-mode-hook #'+word-wrap-mode))
+  (add-hook! 'forge-topics-mode-hook #'+word-wrap-mode))
 
 ;;; fugitive
 

@@ -12,7 +12,10 @@ umask go-w
 
 ## DOTFILES
 
-if [ -d "$HOME/.dotfiles" ]; then
+# Keep an existing DOTFILES (e.g. set by .bashrc when it's used without install-files.sh)
+if [ -n "${DOTFILES:-}" ] && [ -d "$DOTFILES/config/shell" ]; then
+	:
+elif [ -d "$HOME/.dotfiles" ]; then
 	DOTFILES="$( (cd "$HOME/.dotfiles" >/dev/null && pwd -P) )"
 elif [ -d "$HOME/prog/dotfiles" ]; then
 	DOTFILES="$HOME/prog/dotfiles"
@@ -21,7 +24,8 @@ elif [ -d "$HOME/dotfiles" ]; then
 elif [ -d "$HOME/.dotfiles" ]; then
 	DOTFILES="$HOME/.dotfiles"
 else
-	[ -t 0 ] && echo "Unable to locate DOTFILES directory" >&2
+	# (expected when bundled by scripts/bundle)
+	[ -t 0 ] && [ -z "${AKN_BUNDLED:-}" ] && echo "Unable to locate DOTFILES directory" >&2
 	DOTFILES="$HOME/.dotfiles"
 fi
 export DOTFILES
@@ -34,18 +38,24 @@ export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share/:/usr/share/}"
 export XDG_CONFIG_DIRS="${XDG_CONFIG_DIRS:-/etc/xdg}"
 # XDG_RUNTIME_DIR
+export XDG_BIN_HOME="${XDG_BIN_HOME:-$HOME/.local/bin}" # non-standard
+
+if [ -e /System ]; then # macOS
+	export XDG_DATA_DIRS="$XDG_DATA_DIRS:$HOME/Library/Application Support:/Library/Application Support"
+	export XDG_CONFIG_DIRS="$XDG_CONFIG_DIRS:$HOME/Library/Application Support:$HOME/Library/Preferences:/Library/Application Support:/Library/Preferences"
+fi
 
 ## brew
 # shellcheck source=./brew.sh
-. "$HOME/.config/shell/brew.sh"
+. "$DOTFILES/config/shell/brew.sh"
 
 ## PATH
 # shellcheck source=./path.sh
-. "$HOME/.config/shell/path.sh"
+. "$DOTFILES/config/shell/path.sh"
 
 ## Guix
 
-. "$HOME/.config/shell/guix.sh"
+. "$DOTFILES/config/shell/guix.sh"
 
 ## MANPATH
 # from brew shellenv
@@ -64,15 +74,15 @@ was_set_by_emacs_witheditor() {
 }
 
 my_editor=
-if [ -n "$INSIDE_EMACS" ] && was_set_by_emacs_witheditor "$EDITOR"; then
+if [ -n "${INSIDE_EMACS:-}" ] && was_set_by_emacs_witheditor "${EDITOR:-}"; then
 	my_editor="$EDITOR"
-elif [ -n "$INSIDE_EMACS" ] && was_set_by_emacs_witheditor "$GIT_EDITOR"; then
+elif [ -n "${INSIDE_EMACS:-}" ] && was_set_by_emacs_witheditor "${GIT_EDITOR:-}"; then
 	my_editor="$GIT_EDITOR"
-elif [ -n "$INSIDE_EMACS" ] && was_set_by_emacs_witheditor "$VISUAL"; then
+elif [ -n "${INSIDE_EMACS:-}" ] && was_set_by_emacs_witheditor "${VISUAL:-}"; then
 	my_editor="$VISUAL"
-elif [ -n "$INSIDE_EMACS" ] && command -v emacsclient >/dev/null 2>&1; then
+elif [ -n "${INSIDE_EMACS:-}" ] && command -v emacsclient >/dev/null 2>&1; then
 	my_editor="emacsclient"
-elif [ "$TERM_PROGRAM" = "vscode" ] && command -v code >/dev/null 2>&1; then
+elif [ "${TERM_PROGRAM:-}" = "vscode" ] && command -v code >/dev/null 2>&1; then
 	my_editor="code --wait"
 elif command -v sw_vers >/dev/null 2>&1 && command -v emacsclient >/dev/null 2>&1 && [ -x "$DOTFILES/bin/emacs-term" ]; then
 	my_editor="$DOTFILES/bin/emacs-term"
@@ -92,7 +102,7 @@ elif command -v code >/dev/null 2>&1; then
 	my_editor="code --wait"
 fi
 
-if [ -n "$my_editor" ]; then
+if [ -n "${my_editor:-}" ]; then
 	EDITOR="$my_editor"
 	export EDITOR
 
@@ -119,7 +129,8 @@ export GIT_PAGER="less -FX"
 
 # bat is called batcat on Ubuntu & Debian
 if command -v bat >/dev/null 2>&1 || command -v batcat >/dev/null 2>&1; then
-	export MANPAGER="bat_manpager"
+	# (bat_manpager is in $DOTFILES/bin, which might not exist, e.g. when bundled)
+	command -v bat_manpager >/dev/null 2>&1 && export MANPAGER="bat_manpager"
 	if command -v delta >/dev/null 2>&1; then
 		export GIT_PAGER="delta"
 	fi
@@ -132,6 +143,16 @@ export AQUA_GLOBAL_CONFIG="${AQUA_GLOBAL_CONFIG:-}:${XDG_CONFIG_HOME:-$HOME/.con
 
 # for WikiShield
 export OLLAMA_ORIGINS="https://*.wikipedia.org"
+
+export ATUIN_NO_MODIFY_PATH=1
+export ATUIN_INSTALL_DIR="$HOME/.local/bin"
+export ATUIN_BIN_DIR="$ATUIN_INSTALL_DIR/atuin"
+export ATUIN_CONFIG_DIR="$XDG_CONFIG_HOME/atuin"
+export ATUIN_HOME="$XDG_DATA_HOME/atuin"
+# export ATUIN_HOME="/tmp/atuin-home"
+# export ATUIN_CONFIG_DIR="/tmp/atuin-config"
+
+export BASH_COMPLETION_USER_DIR="$DOTFILES/config/bash:$XDG_CONFIG_HOME/bash:$XDG_DATA_HOME/bash-completion"
 
 ## AKN_SHELL_ENVVARS_LOADED
 export AKN_SHELL_ENVVARS_LOADED=1

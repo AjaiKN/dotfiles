@@ -103,6 +103,7 @@
     ;; Make evil-mc cooperate with smartparens better
     (let ((vars (cdr (assq :default evil-mc-cursor-variables))))
       (unless (memq (car sp--mc/cursor-specific-vars) vars)
+        (cl-callf copy-alist evil-mc-cursor-variables) ; avoid mutating quoted literal
         (setcdr (assq :default evil-mc-cursor-variables)
                 (append vars sp--mc/cursor-specific-vars)))))
 
@@ -128,6 +129,8 @@
                 (ess-smart-comma . evil-mc-execute-call)
                 ;; :lang org
                 (evil-org-delete . evil-mc-execute-default-evil-delete)
+                (+org/return . evil-mc-execute-default-call)
+                (+org/shift-return)
 
                 (akn/backward-delete-char1 . evil-mc-execute-default-evil-delete)
                 (sp-backward-kill-sexp) (sp-backward-sexp) (sp-forward-sexp)
@@ -178,8 +181,7 @@
 
 (after! multiple-cursors-core
   (setq mc/list-file
-        ;; (concat doom-data-dir "mc-lists.el"))
-        (concat doom-user-dir "mc-lists.el"))
+        (doom-user-dir "mc-lists.el"))
 
   (map! :map mc/keymap
         "<return>" nil)

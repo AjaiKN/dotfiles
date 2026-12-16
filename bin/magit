@@ -4,12 +4,18 @@ set -euo pipefail
 # shellcheck disable=SC2154
 trap 's=$?; echo >&2 "$0: Error on line "$LINENO": $BASH_COMMAND"; exit $s' ERR
 
-set -x
+if [[ $(git rev-parse --is-inside-work-tree 2>/dev/null) != true ]]; then
+	echo "not in a git repository"
+	exit 128
+fi
+
+# set -x
 
 # If Emacs.app isn't already running, ...
-if ! pgrep -f Emacs.app >/dev/null; then
+if ! emacsclient -e t >/dev/null 2>&1; then
 	exec emacs -nw --eval '(progn (magit) (doom/window-maximize-buffer) (akn/server-quit-mode))'
 else
-	exec emacs-term --eval '(progn (magit) (doom/window-maximize-buffer) (akn/server-quit-mode))'
+	export EMACS_SOCKET_NAME=term
+	exec emacsclient -nw --eval '(progn (magit) (doom/window-maximize-buffer) (akn/server-quit-mode))'
 fi
 

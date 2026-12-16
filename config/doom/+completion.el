@@ -26,9 +26,21 @@
 ;;; Completion
 
 (akn/pushnew completion-ignored-extensions
+  "__pycache__/"
+  ".mypy_cache/"
+  ".ruff_cache/"
+  ".pytest_cache/"
   ".zwc"                        ; zsh word code
   ".DS_Store"                   ; macOS
   ".jj/")                       ; https://github.com/jj-vcs/jj
+(after! dired-x
+  (setq dired-omit-files (rx (| (regexp dired-omit-files)
+                                (: bos
+                                   (| ".svn" ".git" ".jj"
+                                      "__pycache__"
+                                      ".mypy_cache" ".pytest_cache" ".ruff_cache"
+                                      (: (| "flycheck_" "flymake_") (* nonl)))
+                                   eos)))))
 
 ;; https://www.gnu.org/software/emacs/manual/html_node/emacs/Completion-Styles.html
 ;; also see `completion-category-defaults' and `completion-category-overrides'
@@ -143,7 +155,7 @@
   (defun akn/prefixes-for-separators (pattern _index _total)
     (when (string-match-p (rx bol
                               (* (not (any "*+[\\]^"))) ; try to exclude regexps (https://old.reddit.com/r/emacs/comments/11lyg9k/have_an_emacs_completion_setup_that_works_really/jca4e53/)
-                              (any "./-")
+                              (any "-_") ; /.
                               (* (not (any "$*+[\\]")))
                               eol)
                           pattern)
@@ -237,10 +249,10 @@
 ;;; sorting
 
 (map! :map vertico-map
-      "M-S" #'akn/cycle-sort-function)
+      "M-S" #'akn/cycle-between-sort-functions)
 
 ;; https://github.com/minad/vertico/wiki#toggle-sorting-functions
-(defun akn/cycle-sort-function ()
+(defun akn/cycle-between-sort-functions ()
   (interactive)
   (let* ((category (compat-call completion-metadata-get
                                 (completion-metadata (buffer-substring-no-properties

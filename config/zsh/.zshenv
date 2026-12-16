@@ -9,7 +9,23 @@
 # commands that produce output or assume the shell is attached to a tty.
 #
 
+# Find DOTFILES from this file's real location, so this also works without
+# install-files.sh, e.g. `ZDOTDIR=/tmp/dotfiles/config/zsh zsh`.
+export DOTFILES=${${(%):-%x}:A:h:h:h}
+# Not installed (or a different checkout than the installed one)
+if [[ ~/.zshenv -ef $DOTFILES/config/zsh/.zshenv ]]; then
+	unset AKN_DOTFILES_UNINSTALLED
+else
+	typeset -g AKN_DOTFILES_UNINSTALLED=1
+	# so that nested zsh shells use this checkout too
+	export ZDOTDIR="$DOTFILES/config/zsh"
+fi
+
 if [[ -o interactive ]]; then
+	# Debian/Ubuntu's /etc/zsh/zshrc runs compinit unless this is set; we do
+	# our own in plugins/__compinit.zsh.
+	skip_global_compinit=1
+
 	### choosing a theme
 	# version >= 5.1
 	if [[ $ZSH_VERSION == (5.<1->*|<6->.*) && $TERM != dumb && -z $RSTUDIO && ( -z $INSIDE_EMACS || $INSIDE_EMACS == vterm* || $INSIDE_EMACS == ghostel* ) ]]; then
@@ -42,7 +58,7 @@ if [[ -o interactive ]] && ! (( $+functions[_git] )); then
 	autoload -Uzr _git
 fi
 
-source "$HOME/.config/shell/env.sh"
+source "$DOTFILES/config/shell/env.sh"
 
 # from zsh4humans
 if [[ $EUID == 0 ]]; then # && -z ~(#qNU) && $DOTFILES == ~/* ]]; then

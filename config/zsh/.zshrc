@@ -134,7 +134,7 @@ OLD_PATH_ZSHRC=$PATH
 
 ### Basic variables
 
-ZSH_CUSTOM="${XDG_CONFIG_HOME:-$HOME/.config}/zsh"
+ZSH_CUSTOM="$DOTFILES/config/zsh"
 ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
 ZSH_PLUGINS="$ZSH_CUSTOM/plugins"
 
@@ -205,7 +205,7 @@ plugin ohmyzsh/plugins/gitignore
 # plugin prezto/modules/gnu-utility
 (( $+commands[npm] )) && plugin lukechilds/zsh-better-npm-completion
 plugin help
-plugin ~/.config/shell/rc.sh --no-compile
+plugin $DOTFILES/config/shell/rc.sh --no-compile
 plugin options
 plugin aliases
 plugin compdef
@@ -237,11 +237,6 @@ load_plugins
 
 ZSH_HIGHLIGHT_HIGHLIGHTERS+=(brackets)
 
-# omz-termsupport
-if [[ -n $SSH_CLIENT || -n $SSH_TTY || -n $SSH_CONNECTION || $USER != (#i)*ajai* || $HOST != (#i)*ajai* ]]; then
-  ZSH_THEME_TERM_TAB_TITLE_IDLE='%n@%m:'
-fi
-
 ### Misc
 
 # Sets color variable such as $fg, $bg, $color and $reset_color
@@ -251,6 +246,7 @@ fi
 # https://stackoverflow.com/a/28732211
 hash -d p=$HOME/prog
 hash -d d=$DOTFILES
+hash -d w=$HOME/work
 
 ### KEYTIMEOUT
 # Otherwise, there's a delay after pressing ESC before moving to normal mode.
@@ -258,9 +254,42 @@ KEYTIMEOUT=1 # 0.01 seconds
 
 ### Powerlevel10k
 if [[ $ZSH_THEME == "powerlevel10k/powerlevel10k" ]]; then
-	# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
-	[[ ! -f ~/.p10k.zsh ]] || compile_and_source ~/.p10k.zsh
-	[[ ! -f ~/.p10k.mise.zsh ]] || compile_and_source ~/.p10k.mise.zsh
+	# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh
+	[[ ! -f $DOTFILES/dot-home/.p10k.zsh ]] || compile_and_source $DOTFILES/dot-home/.p10k.zsh
+	[[ ! -f $DOTFILES/dot-home/.p10k.mise.zsh ]] || compile_and_source $DOTFILES/dot-home/.p10k.mise.zsh
+fi
+
+### Is this my regular computer/account?
+
+akn_this_is_my_regular_computer_and_account=
+if
+	[[ $USER == (#i)*ajai* && $HOST == (#i)*ajai* ]] ||
+		[[ -e ${XDG_CONFIG_HOME:-~/.config}/.akn_this_is_my_regular_computer_and_account ]]
+then
+	akn_this_is_my_regular_computer_and_account=1
+fi
+akn_this_is_my_regular_computer_and_account() {
+	touch ${XDG_CONFIG_HOME:-~/.config}/.akn_this_is_my_regular_computer_and_account
+}
+
+# omz-termsupport
+if [[ -n $SSH_CLIENT || -n $SSH_TTY || -n $SSH_CONNECTION || -z $akn_this_is_my_regular_computer_and_account ]]; then
+	if [[ $USER == (#i)*ajai* || $USER == nelso2ak ]]; then
+		ZSH_THEME_TERM_TAB_TITLE_IDLE="%m: $ZSH_THEME_TERM_TAB_TITLE_IDLE"
+	else
+		ZSH_THEME_TERM_TAB_TITLE_IDLE="%n@%m: $ZSH_THEME_TERM_TAB_TITLE_IDLE"
+	fi
+fi
+
+# powerlevel10k
+if [[ -n $akn_this_is_my_regular_computer_and_account ]]; then
+	# Don't show context unless running with privileges or in SSH.
+	typeset -g POWERLEVEL9K_CONTEXT_{DEFAULT,SUDO}_{CONTENT,VISUAL_IDENTIFIER}_EXPANSION=
+fi
+if [[ $USER == (#i)*ajai* || $USER == nelso2ak ]]; then
+	typeset -g POWERLEVEL9K_CONTEXT_{,REMOTE_}TEMPLATE='%m:'
+elif [[ $HOST == (#i)*ajai* ]]; then
+	typeset -g POWERLEVEL9K_CONTEXT_TEMPLATE='%n:'
 fi
 
 ### Emacs  tramp
@@ -312,7 +341,7 @@ fi
 
 ### Guix
 
-. "$HOME/.config/shell/guix.sh"
+. "$DOTFILES/config/shell/guix.sh"
 
 ### Deduplicate PATH, MANPATH, and fpath
 typeset -U path manpath fpath

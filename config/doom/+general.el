@@ -18,9 +18,8 @@
   (require 'subr-x))
 
 (eval-and-compile
-  (setopt use-package-always-defer t))
+  (setopt use-package-always-defer t)
 
-(eval-and-compile
   (require 'akn))
 
 ;;; Misc
@@ -55,6 +54,10 @@
 (setq read-extended-command-predicate nil)
 (global-set-key [remap eval-region] nil)
 (global-set-key [remap eval-buffer] nil)
+
+(setopt save-place-autosave-interval 67)
+
+(setopt view-lossage-auto-refresh t)
 
 ;;; modeline
 
@@ -200,13 +203,13 @@ changing the value of `recentf-keep') and
 `projectile-keep-project-p', since their original implementations
 are exactly the same too."
   (condition-case err
-      (let
-          ((is-maybe-remote (akn/file-remote-p file)))
-        (cond
-         ((and is-maybe-remote (file-remote-p file nil t))
-          (file-readable-p file))
-         ((and is-maybe-remote (file-remote-p file)))
-         ((file-readable-p file))))
+      ;; Never touch TRAMP here: this runs from idle timers (e.g.
+      ;; `recentf-cleanup'), and a TRAMP call made while another TRAMP command
+      ;; is in flight on the same connection can desync it and hang Emacs
+      ;; until C-g.
+      (cond
+       ((akn/file-remote-p file) t)
+       ((file-readable-p file)))
     (error
      (message "akn/keep-predicate error: %S" err)
      t)))
@@ -226,7 +229,7 @@ are exactly the same too."
   (setq recentf-max-saved-items (max 5000 recentf-max-saved-items))
 
   ;; similar to https://news.ycombinator.com/item?id=33186412
-  (setq recentf-save-file (concat doom-cache-dir "my_recentf"))
+  (setq recentf-save-file (doom-cache-dir "my_recentf"))
 
   (advice-add #'recentf-save-list :around #'akn/always-steal-lock-a)
 
@@ -246,7 +249,7 @@ are exactly the same too."
     (savehist-autosave))
 
   ;; similar to https://news.ycombinator.com/item?id=33186412
-  (setq savehist-file (concat doom-cache-dir "my_savehist"))
+  (setq savehist-file (doom-cache-dir "my_savehist"))
 
   (advice-add #'savehist-save :around #'akn/always-steal-lock-a))
 
@@ -1170,7 +1173,7 @@ underscores in all modes."
     (when (and buffer-file-name (not (bound-and-true-p better-backup-buffer-mode)))
       (better-backup-buffer-mode))))
 
-(akn/after-idle! ((* 60 27) :each-idle t)
+(akn/after-idle! ((* 60 27) :each-idle t :timer-name akn/dedupe-better-backup-timer)
   (let ((default-directory better-backup-directory))
     (when (and (file-exists-p default-directory)
                (executable-find "fclones"))
@@ -1897,6 +1900,7 @@ Use \\[visible-mode] to show the full hashes."
   :defer-incrementally (compat pp tabulated-list text-property-search fringe bookmark)
   :config
   (after! consult-imenu
+    (cl-callf copy-alist consult-imenu-config) ; avoid mutating quoted literal
     (setf (alist-get 'emacs-lisp-mode consult-imenu-config)
           '(:toplevel "Functions"
             :types ((?f "Functions"   font-lock-function-name-face)
@@ -1995,7 +1999,7 @@ Use \\[visible-mode] to show the full hashes."
   :config
   (defvar akn/projectile-timer nil)
   ;; discover projects in ~/prog and its sub-directories
-  (setopt projectile-project-search-path '(("~/prog" . 2) ("~/prog/emacs/" . 2)))
+  (setopt projectile-project-search-path '(("~/prog" . 2) ("~/work" . 2) ("~/prog/emacs/" . 2)))
   (when akn/projectile-timer (cancel-timer akn/projectile-timer))
   (defun akn/discover-projects ()
     (interactive)
@@ -2149,11 +2153,17 @@ Also see `+default/find-file-under-here'."
     ;; only occurs when `eglot-code-action-indicator' is a character like "💡"
     ;; (the default) rather than a character like "*". But I'm not finding the
     ;; margin indicator very helpful anyway right now, so I'm just disabling it.
-    (akn/remove-from-list 'eglot-code-action-indications 'margin)))
+    (akn/remove-from-list 'eglot-code-action-indications 'margin))
+
+  ;; ty registers `**' watchers on directories outside the project (e.g. the
+  ;; common parent of editable-installed sibling repos, like ~/work). Eglot
+  ;; walks those synchronously and adds thousands of file-notify watches
+  ;; (kqueue on macOS), freezing Emacs for seconds each time ty re-registers.
+  (setq eglot-watch-files-outside-project-root nil))
 
 ;;; sqlite
 ;; https://christiantietze.de/posts/2024/01/emacs-sqlite-mode-open-sqlite-files-automatically/
-(add-to-list 'magic-mode-alist '("\\`SQLite format 3\x00" . akn/sqlite-view-file-magically))
+(add-to-list 'magic-mode-alist '("SQLite format 3\x00" . akn/sqlite-view-file-magically))
 (defun akn/sqlite-view-file-magically ()
   "Runs `sqlite-mode-open-file' on the file name visited by the
 current buffer, killing it."
@@ -2162,6 +2172,22 @@ current buffer, killing it."
     (let ((file-name buffer-file-name))
       (kill-current-buffer)
       (sqlite-mode-open-file file-name))))
+
+;;; ssh-deploy (:tools upload)
+;; :tools upload (at startup) and ssh-deploy itself (when loaded) mark its
+;; variables as safe file-local variables. That isn't safe: `ssh-deploy-script'
+;; accepts any lambda, and `ssh-deploy-root-remote' plus upload-on-save would
+;; let a .dir-locals.el send my files anywhere. So undo it both times; Emacs
+;; will ask before applying them.
+(when (modulep! :tools upload)
+  (defun akn/ssh-deploy-unmark-safe-local-variables ()
+    (mapatoms (lambda (sym)
+                (when (and (get sym 'safe-local-variable)
+                           (string-prefix-p "ssh-deploy-" (symbol-name sym)))
+                  (put sym 'safe-local-variable nil)))))
+  (akn/ssh-deploy-unmark-safe-local-variables)
+  (after! ssh-deploy
+    (akn/ssh-deploy-unmark-safe-local-variables)))
 
 ;;; automatically make #! script executable
 
@@ -2240,6 +2266,10 @@ file modes."
     (run-hooks 'akn/vertico-buffer-hook))
 
   (add-hook 'akn/vertico-buffer-hook #'akn/local-smooth-scroll-disabled-mode))
+
+(after! vertico-repeat
+  (akn/pushnew vertico-repeat-filter
+    #'embark-kill-ring-remove))
 
 ;;; show line numbers when narrowing
 (map! "C-x n e" #'widen    ; e for "expand"
@@ -2407,6 +2437,16 @@ file modes."
      "w" #'copy-as-format-mediawiki)))
   :config
   (setopt copy-as-format-default "github"))
+
+;;; PERF: speed up listing known projects
+
+(define-advice doom-project-ignored-p (:override (project-root) akn/perf-a)
+  (when (string-match-p (rx bos "~" (or "/" eos)) project-root)
+    ;; replace "~" with the full $HOME so we can use string-prefix-p instead of file-in-directory
+    (setq project-root (concat (getenv-internal "HOME") (substring-no-properties project-root 1))))
+  (unless (akn/file-remote-p project-root)
+    (or (string-prefix-p temporary-file-directory project-root)
+        (string-prefix-p doom-local-dir project-root))))
 
 ;;; PERF: speed up killing emacs
 
@@ -2714,6 +2754,58 @@ there's no need for `markdown-mode' to reduplicate the effort."
   (makunbound 'calendar-holidays)
   (load "holidays" nil 'nomessage))
 
+;;; server
+
+(setq server-kill-new-buffers nil)
+
+(add-hook! 'server-done-hook
+  (defun akn/server-kill-git-commit-buffer-h ()
+    "Kill a finished commit-message buffer.
+
+Because `server-kill-new-buffers' is nil, finishing a commit with
+\\[with-editor-finish] only buries COMMIT_EDITMSG; it stays alive with
+`git-commit-mode' on. `magit-commit' pops up any such buffer instead of
+showing its transient, so the next \"c\" in magit would reopen the old
+message. (Making `server-kill-new-buffers' buffer-local wouldn't help:
+`server-buffer-done' reads it outside the buffer.)"
+    (when (bound-and-true-p git-commit-mode)
+      (set-buffer-modified-p nil)
+      (kill-buffer))))
+
+;; With multiple files, emacsclient only displays the first one, so the rest
+;; wouldn't be in the frame's buffer list (which hides them from bufferlo) or the
+;; window's buffer history (which hides them from the tab line).
+(defvar akn/server--visited-buffers nil)
+(add-hook! 'server-visit-hook
+  (defun akn/server-visit-add-to-frame-buffers-h ()
+    "Add the buffer we're being asked to visit to the current frame.
+
+Also add the buffer to `akn/server--visited-buffers' so we can later add
+it to the window."
+    ;; Create the frame's initial tab now, since doing so runs
+    ;; `tab-bar-tab-post-open-functions', and bufferlo resets the buffer list there.
+    (funcall tab-bar-tabs-function)
+    (akn/record-buffer)
+    (push (current-buffer) akn/server--visited-buffers)))
+(add-hook! 'server-switch-hook
+  (defun akn/server-switch-add-to-window-buffers-h ()
+    "Add all the buffers we were asked to visit to the current window."
+    (let* ((buffers (cl-loop for b in akn/server--visited-buffers
+                             unless (or (eq b (current-buffer))
+                                        (assq b (window-prev-buffers))
+                                        (not (buffer-live-p b)))
+                             collect b))
+           (buffers-and-markers
+            (cl-loop for b in buffers
+                     collect (with-current-buffer b
+                               (list b (point-min-marker) (point-marker))))))
+      (setq akn/server--visited-buffers nil)
+      ;; `switch-to-next-buffer' skips next-buffers with no prev-buffers entry.
+      (set-window-prev-buffers nil (append (window-prev-buffers)
+                                           (nreverse buffers-and-markers)))
+      (set-window-next-buffers nil (append buffers
+                                           (window-next-buffers))))))
+
 ;;; akn/server-quit-mode
 
 ;; TODO: combine with `akn/info-standalone'
@@ -2727,7 +2819,10 @@ there's no need for `markdown-mode' to reduplicate the effort."
 (defconst akn/server-quit-commands
   (akn/cmds! (akn/server-quit-cmd) it))
 (map! (:map akn/server-quit-mode-map
-       :mnvg "q"               akn/server-quit-commands
+       :mn "q" (akn/cmds! (or (derived-mode-p 'special-mode)
+                              (bound-and-true-p view-mode)
+                              buffer-read-only)
+                          akn/server-quit-commands)
        [remap quit-window]     akn/server-quit-commands
        [remap evil-quit]       akn/server-quit-commands
        [remap +magit/quit]     akn/server-quit-commands
@@ -2737,6 +2832,8 @@ there's no need for `markdown-mode' to reduplicate the effort."
        [remap calc-quit]       akn/server-quit-commands)
       [remap dirvish-quit]    akn/server-quit-commands
       [remap +dired/quit-all] akn/server-quit-commands
+      (:map special-mode-map
+       :mn "q" #'quit-window)
       (:map (dired-mode-map dirvish-mode-map)
        :nviemg "q" #'akn/dired-quit
        :nviemg "Q" #'akn/dired-quit-no-change-cwd))
@@ -2770,7 +2867,7 @@ there's no need for `markdown-mode' to reduplicate the effort."
 (defun akn/server-quit-window-h ()
   (akn/server-quit))
 
-(defvar akn/dired-file (file-name-concat doom-cache-dir "akn-cwd"))
+(defvar akn/dired-file (doom-cache-dir "akn-cwd"))
 
 ;;; opening links
 
@@ -2827,12 +2924,6 @@ there's no need for `markdown-mode' to reduplicate the effort."
                         buffer-file-name))))
       (kill-buffer (current-buffer))
       (set-buffer buf))))
-
-;;; magic-mode-alist
-
-;; might speed it up slightly
-(akn/remove-from-list 'magic-mode-alist '("#compdef " . sh-mode))
-(add-to-list          'magic-mode-alist '("\\`#compdef " . sh-mode))
 
 ;;; ediff
 

@@ -10,7 +10,7 @@ function git_main_branch() {
 
 	for ref in refs/{heads,remotes/{origin,upstream}}/{main,trunk,mainline,default,stable,master}; do
 		if command git show-ref -q --verify "$ref"; then
-			echo "${ref:t}"
+			echo "${ref##*/}"
 			return 0
 		fi
 	done
@@ -235,7 +235,7 @@ alias gwtrm='git worktree remove'
 alias gk='\gitk --all --branches &!'
 alias gke='\gitk --all $(git log --walk-reflogs --pretty=%h) &!'
 alias g.='cd "$(git rev-parse --show-toplevel || printf ".\n")"'
-alias g..='cd "$(git -C .. rev-parse --show-toplevel || printf ".\n")"'
+alias g..='cd "$(git rev-parse --show-superproject-working-tree || printf ".\n")"'
 
 # based on magit
 alias gb='git branch'

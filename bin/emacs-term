@@ -1,37 +1,8 @@
 #!/usr/bin/env bash
 
-# set -x
-
-export EMACS_SOCKET_NAME=term
-
-if
-	# No args, stdin isn't a tty but stderr is -> something is probably being piped to us
-	{ (( $# == 0 )) && [[ ! -t 0 ]] && [[ -t 2 ]]; } ||
-		# Single argument: -
-		{ (( $# == 1 )) && [[ "$1" == "-" ]]; }
-then
-	exec epipe -nw
+# This is usually $EDITOR, and root can't reach my Emacs daemon.
+if [[ $EUID -eq 0 ]]; then
+	exec "$(command -v vim || echo vi)" "$@"
 fi
 
-args=()
-for arg in "$@"; do
-	if [[ "$arg" == "-" ]]; then
-		DIR=$(mktemp -d "$TMPDIR/epipe-$$.XXXXXXXXXX")
-		out="$DIR/pipe"
-		( umask 077; cat >"$out"; )
-		args+=("$out")
-	else
-		args+=("$arg")
-	fi
-done
-set -- "${args[@]}"
-
-if [ -n "$INSIDE_EMACS" ]; then
-	exec emacsclient "$@"
-fi
-
-# Emacs in the terminal
-
-emacs-daemon-wait
-# if no arguments, open dired in the current directory
-exec emacsclient -nw "${@:-.}"
+exec "$(dirname "$0")"/emacs-open --term "$@"

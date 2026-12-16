@@ -1,4 +1,4 @@
-# shellcheck shell=bash
+# shellcheck shell=bash disable=SC2139
 
 ## Changing/making/removing directories
 alias -- -='cd -'
@@ -56,11 +56,11 @@ alias di=dired
 
 ## git aliases
 # shellcheck source=./git.sh
-. "$HOME/.config/shell/git.sh"
+. "$DOTFILES/config/shell/git.sh"
 
 ## tar aliases
 # shellcheck source=./archives.sh
-. "$HOME/.config/shell/archives.sh"
+. "$DOTFILES/config/shell/archives.sh"
 
 ## Misc
 
@@ -82,12 +82,12 @@ fi
 
 alias spacemacs='emacs-open-new --profile spacemacs'
 
-alias reload_shared='. ${ZDOTDIR:-"$HOME"}/.config/shell/rc.sh'
+alias reload_shared='. "$DOTFILES/config/shell/rc.sh"'
 
 function cdls { cd "$1" && ls; }
 
 #remember: no space between name and '='
-alias edit_shared='vim ${ZDOTDIR:-"$HOME"}/.config/shell/rc.sh; . ${ZDOTDIR:-"$HOME"}/.config/shell/rc.sh'
+alias edit_shared='vim "$DOTFILES/config/shell/rc.sh"; . "$DOTFILES/config/shell/rc.sh"'
 alias edit_vimrc='vim ~/.vimrc'
 alias gitbook='open http://git-scm.com/book/en/v2'
 alias matlab-orig='/Applications/MATLAB_*.app/bin/matlab'
@@ -133,9 +133,11 @@ alias er="brew services restart emacs-plus@30"
 # alias doom-plus='EMACS=/opt/homebrew/opt/emacs-plus@30/bin/emacs EMACSDIR=$HOME/.emacs-plus.d ~/.emacs-plus.d/bin/doom'
 # alias emacs-plus-app='open /opt/homebrew/opt/emacs-plus@30/Emacs.app --env EMACS=$HOMEBREW_PREFIX/opt/emacs-plus@30/bin/emacs --env EMACSDIR=$HOME/.emacs-plus.d --args --init-directory "$HOME/.emacs-plus.d"'
 
-if command -v nvim >/dev/null 2>&1; then
-	alias vim=nvim
-fi
+# (Checking for a path, not just `command -v`, since bundled.bashrc defines an
+# nvim function even when there's no nvim.)
+case "$(command -v nvim 2>/dev/null)" in
+	/*) alias vim=nvim ;;
+esac
 alias vimregular="/usr/bin/vim"
 alias oldvim="/usr/bin/vim"
 
@@ -149,11 +151,14 @@ alias copy="cp -i"
 # for local files only
 alias cpv='rsync -pogbr -hhh --backup-dir="/tmp/rsync-${USERNAME}" -e /dev/null --progress'
 
-# https://github.com/ohmyzsh/ohmyzsh/blob/master/plugins/rsync/rsync.plugin.zsh
-alias rsync-copy="rsync -avz --progress -h"
-alias rsync-move="rsync -avz --progress -h --remove-source-files"
-alias rsync-update="rsync -avzu --progress -h"
-alias rsync-synchronize="rsync -avzu --delete --progress -h"
+rsync_akn="rsync -avzh --progress"
+alias rsync-move-overwrite="$rsync_akn --partial --remove-source-files"
+alias rsync-move-keepexisting="$rsync_akn --remove-source-files --ignore-existing"
+alias rsync-overwrite="$rsync_akn --partial"
+alias rsync-newer-overwrite="$rsync_akn -u --partial"
+alias rsync-nogit-overwrite="$rsync_akn --partial --exclude=.git --filter=':- .gitignore'"
+alias rsync-keepexisting="$rsync_akn --ignore-existing"
+alias rsync-nogit-keepexisting="$rsync_akn --exclude=.git --filter=':- .gitignore' --ignore-existing"
 
 alias trash=zap
 
@@ -250,3 +255,11 @@ function print_path() {
 	# shellcheck disable=SC2001
 	echo "$PATH" | sed 's/:/\n/g'
 }
+
+if command -v batcat >/dev/null 2>&1; then
+	if ! command -v bat >/dev/null 2>&1; then
+		alias bat="batcat"
+	fi
+elif command -v bat >/dev/null 2>&1; then
+	alias batcat="bat"
+fi

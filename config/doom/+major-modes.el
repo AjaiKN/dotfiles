@@ -53,6 +53,31 @@
 (after! lsp-tailwindcss
   (add-to-list 'lsp-tailwindcss-major-modes 'astro-ts-mode))
 
+;;; compilation-mode
+(after! compile
+  (add-to-list 'compilation-error-regexp-alist-alist
+               `(ruff ,(rx bol (+ upper) (+ digit) " " (+ nonl)
+                           "\n"
+                           (* space) "-->" (* space)
+                           (group
+                            (group (+ (not ":")))
+                            (or
+                             (: ":" (group (+ digit))
+                                ":" (group (+ digit)))
+                             (: ":cell " (* any))))
+                           eol)
+                 2 ;FILE
+                 3 ;LINE
+                 4 ;COLUMN
+                 1 ;TYPE
+                 ;; 1 ;HYPERLINK
+                 . nil))
+  (add-to-list 'compilation-error-regexp-alist
+               'ruff)
+
+  (map! :map (compilation-mode-map compilation-minor-mode-map)
+        [remap flycheck-next-error] #'compilation-next-error))
+
 ;;; conf-mode
 ;; https://docs.netlify.com/manage/routing/redirects/overview/
 (add-to-list 'auto-mode-alist '("/_redirects\\'" . conf-space-mode))
@@ -154,7 +179,7 @@
                       dired-movement-style nil)
         (kill-local-variable 'dirvish-use-mode-line)
         (setq-local dired-movement-style 'cycle))
-      (hide-mode-line-mode (if akn/dirvish-side-mode 1 -1)))))
+      (mode-line-invisible-mode (if akn/dirvish-side-mode 1 -1)))))
 
 (after! dirvish-side
   (akn/remove-from-list 'dirvish-side-attributes 'file-size))
@@ -207,8 +232,8 @@
 ;;;; visiting directories from the command line with dired
 (add-hook! 'server-visit-hook
   (defun akn/server-visit-dired-h ()
-    (akn/dirvish-do-layout)
     (unless (display-graphic-p)
+      (akn/dirvish-do-layout)
       (akn/server-quit-mode))))
 
 ;;;; movement remaps
@@ -333,13 +358,39 @@
                           (akn/treemacs-single-click-expand-action event))))
 
   (add-hook! 'treemacs-mode-hook
-    (defun akn/hide-mode-line-mode ()
-      (hide-mode-line-mode)
+    (defun akn/mode-line-invisible-mode ()
+      (mode-line-invisible-mode)
       (akn/after-timer! (0)
-        (hide-mode-line-mode)
+        (mode-line-invisible-mode)
         (redraw-display))))
   (add-hook 'treemacs-mode-hook #'treemacs-follow-mode)
   (defalias 'akn/treemacs-preview-mode #'treemacs-peek-mode))
+
+;;; speedbar
+(use-package! speedbar
+  :defer t
+  :config
+  (setopt speedbar-prefer-window t
+          speedbar-default-position 'left
+          speedbar-window-dedicated-window t
+          speedbar-window-side 'left
+
+          speedbar-file-unshown-regexp
+          ;; (let ((nstr "")
+          ;;       (noext completion-ignored-extensions))
+          ;;   (while noext
+          ;;     (setq nstr (concat nstr (regexp-quote (car noext)) "\\'"
+          ;;                        (if (cdr noext) "\\|" ""))
+          ;;           noext (cdr noext)))
+          ;;   ;;               backup      refdir      lockfile
+          ;;   (concat nstr "\\|#[^#]+#$\\|\\.\\.?\\'\\|\\.#"))
+          (rx bos "." (* ".") eos)
+
+          speedbar-directory-unshown-regexp
+          ;; (rx bol (group "." (* nonl)) eos)
+          (rx bos "." (* ".") eos)
+
+          speedbar-show-unknown-files t))
 
 ;;; ibuffer
 (after! ibuffer
@@ -425,94 +476,6 @@
         ret)))
    (t (user-error "akn/describe: unrecognized thing: %s" thing))))
 (defalias 'akn/help #'akn/describe)
-
-;;; prefix help command
-(defun akn/keymap-symbol-maybe (keymap)
-  "Return the symbol to which KEYMAP is bound, or the keymap itself
-if no such symbol exists."
-  (or (if (symbolp keymap)
-          (ignore-errors (indirect-variable keymap))
-        (require 'help-fns)
-        (help-fns-find-keymap-name keymap))
-      keymap))
-
-;; https://karthinks.com/software/persistent-prefix-keymaps-in-emacs/
-(defun akn/repeated-prefix-help-command ()
-  (interactive)
-  (when-let* ((keys (this-command-keys-vector))
-              (prefix (seq-take keys (1- (length keys))))
-              (orig-keymap (key-binding prefix 'accept-default))
-              (keymap (copy-keymap orig-keymap))
-              (exit-func (set-transient-map keymap t #'which-key-abort)))
-    ;; TODO: doesn't seem to always get deactivated?
-    (define-key keymap [remap keyboard-quit] (lambda () (interactive) (message "Exiting repeated prefix") (funcall exit-func)))
-    (add-transient-hook! 'doom-escape-hook
-      (message "Exiting repeated prefix")
-      (funcall exit-func))
-    (which-key--create-buffer-and-show nil keymap)))
-
-(defun akn/minibuffer-bindings-in-keymap ()
-  (interactive)
-  (let* ((keys (this-command-keys))
-         (prefix (seq-take keys (1- (length keys))))
-         (keymap (key-binding prefix 'accept-default)))
-    (if (fboundp 'embark-bindings-in-keymap)
-        (minibuffer-with-setup-hook
-            (lambda ()
-              (let ((pt (- (minibuffer-prompt-end) 2)))
-                (overlay-put (make-overlay pt pt) 'before-string
-                             (format " under %s" (key-description prefix)))))
-          (embark-bindings-in-keymap keymap))
-      (describe-prefix-bindings))))
-
-(defun akn/help-next-key ()
-  (interactive)
-  (let* ((keys (this-command-keys))
-         (prefix (seq-take keys (1- (length keys))))
-         (keymap (key-binding prefix 'accept-default))
-         (help-key-used (seq-elt keys (1- (length keys))))
-         (key (read-key "enter key: ")))
-    (akn/describe
-     (if (eq key help-key-used)              ;@@ means see docs for current keymap
-         keymap
-       (keymap-lookup keymap (key-description (string key)))))))
-
-;; `describe-prefix-bindings': Emacs default
-;; `embark-prefix-help-command': Doom default
-;; `which-key-C-h-dispatch': which-key default
-(defvar-keymap akn/prefix-help-map
-  "C-h" #'akn/minibuffer-bindings-in-keymap
-  "@" #'akn/help-next-key
-  "H-j" #'which-key-show-next-page-cycle
-  "H-k" #'which-key-show-previous-page-cycle
-  "<f1>" #'which-key-C-h-dispatch
-  "DEL" #'which-key-undo-key
-  "<help>" #'akn/minibuffer-bindings-in-keymap
-  "?" #'akn/minibuffer-bindings-in-keymap
-  "s-y" #'akn/repeated-prefix-help-command)
-
-(defun akn/update-prefix-help ()
-  (setq help-event-list nil
-        prefix-help-command #'akn/prefix-help-command)
-  (map-keymap
-   (lambda (event _definition)
-     (when (or (numberp event) (symbolp event))
-       (push event help-event-list)))
-   akn/prefix-help-map))
-(akn/update-prefix-help)
-
-(lookup-key akn/prefix-help-map (vector ?\H-j))
-
-(setq help-char ?\C-h)
-
-(after! which-key
-  (add-to-list 'which-key--paging-functions #'akn/prefix-help-command))
-(defun akn/prefix-help-command ()
-  (interactive)
-  ;; (message "hi %s" (which-key--popup-showing-p))
-  (let* ((keys (this-command-keys))
-         (help-key-used (seq-elt keys (1- (length keys)))))
-    (call-interactively (lookup-key akn/prefix-help-map (vector help-key-used)))))
 
 ;;; helpful (docs)
 (after! (:or find-func helpful)
@@ -644,10 +607,10 @@ This is to mimic the behavior of RET in Stand-alone GNU Info."
                                   (bound-and-true-p anzu--state)))
                          #'Info-next))
 
-;; TUI new:      emacs-term-new --eval '(akn/info-standalone "info")'
-;; GUI new:      emacs-open-new --eval '(akn/info-standalone "info")'
-;; TUI existing: emacs-term --eval '(akn/info-standalone "info")'
-;; GUI existing: emacs-frame-new --eval '(akn/info-standalone "info")'
+;; TUI new:      emacs -nw --eval '(akn/info-standalone "info")'
+;; GUI new:      nohup emacs --eval '(akn/info-standalone "info")' </dev/null >/dev/null 2>&1 &
+;; TUI existing: emacsclient -s term -nw --eval '(akn/info-standalone "info")'
+;; GUI existing: emacsclient -nc --eval '(progn (akn/info-standalone "info") (akn/focus-this-frame))'
 (defun akn/info-standalone (&optional topic)
   (setq topic (or topic
                   (and command-line-args-left
@@ -680,12 +643,12 @@ This is to mimic the behavior of RET in Stand-alone GNU Info."
 ;;; json
 
 (when (modulep! :lang json +lsp)
-  (remove-hook 'json-mode-local-vars-hook #'lsp!)
+  (remove-hook! '(json-mode-local-vars-hook jsonc-mode-local-vars-hook jsonian-mode-local-vars-hook jsonian-c-mode-local-vars-hook) #'lsp!)
   (define-minor-mode akn/json-always-lsp-mode
     "If enabled, always enable LSP for json files."
     :global t
     :group 'akn)
-  (add-hook! 'json-mode-local-vars-hook :append
+  (add-hook! '(json-mode-local-vars-hook jsonc-mode-local-vars-hook jsonian-mode-local-vars-hook jsonian-c-mode-local-vars-hook) :append
     (defun akn/json-maybe-lsp-h ()
       (when (or akn/json-always-lsp-mode
                 (and (not (bound-and-true-p so-long-minor-mode))
@@ -1002,12 +965,83 @@ or creates it if it does not exist."
   (put 'hs.hotkey.bind 'fennel-indent-function 'defun)
   (put 'bind 'fennel-indent-function 'defun))
 
+;;; pdf
+
+;; Without epdfinfo, `+pdf--install-epdfinfo-a' falls back to
+;; `fundamental-mode'. Fall back to `doc-view-mode' instead.
+(defadvice! akn/pdf-fall-back-to-doc-view-a (&rest _)
+  :after #'+pdf--install-epdfinfo-a
+  (when (eq major-mode 'fundamental-mode)
+    ;; `doc-view-fit-page-to-window' seems to error if we call `doc-view-mode'
+    ;; immediately, so use a timer.
+    (run-with-timer 0 nil (lambda (buf)
+                            (when (buffer-live-p buf)
+                              (with-current-buffer buf (doc-view-mode))))
+                    (current-buffer))))
+
+(after! pdf-tools
+  (map! :map pdf-view-mode-map
+        :mniev "<right>" #'pdf-view-next-page-command
+        :mniev "<left>"  #'pdf-view-previous-page-command
+        :mniev "_"       #'pdf-view-shrink))
+
+;; Often when I have a pdf open in emacs, it's changing regularly and
+;; I want it to update immediately when it changes.
+;; (e.g. compiling from latex)
+(add-hook! '(pdf-view-mode-hook doc-view-mode-hook)
+           #'auto-revert-mode)
+(setq-hook! '(pdf-view-mode-hook doc-view-mode-hook)
+  auto-revert-interval 0.4)
+
+;;;; doc-view
+
+(after! doc-view
+  (map! :map doc-view-mode-map
+        :nm "-" #'doc-view-shrink
+        :nm "_" #'doc-view-shrink
+        :nm "k" #'doc-view-previous-page
+        :nm "j" #'doc-view-next-page)
+
+  (add-hook! 'doc-view-mode-hook
+             #'doc-view-fit-page-to-window)
+  (setq-hook! 'doc-view-mode-hook
+    doc-view-continuous t))
+
 ;;; python
 (after! python
-  (setopt python-fill-docstring-style 'django))
+  (setopt python-fill-docstring-style 'django)
+
+  ;; Share input history with the `python' REPL invoked from the command
+  ;; line (which persists to `~/.python_history' via readline/site.py).
+  ;; Mirrors what `ielm.el' does for `ielm-history-file-name'.
+  (defvar-local akn/python-shell-history--exit nil)
+  (add-hook! 'inferior-python-mode-hook
+    (defun akn/python-shell-history-setup-h ()
+      (setq-local comint-input-ring-file-name "~/.python_history")
+      ;; Don't pollute history with the `__PYTHON_EL_eval(...)' /
+      ;; `__PYTHON_EL_eval_file(...)' wrapper calls python.el sends
+      ;; when running `python-shell-send-region'/`-buffer'/etc.
+      (setq-local comint-input-filter
+                  (lambda (str)
+                    (and (not (string-match-p "\\`\\s *\\'" str))
+                         (not (string-match-p "\\`__PYTHON_EL_eval" str)))))
+      (setq akn/python-shell-history--exit
+            (let ((buf (current-buffer)))
+              (lambda () (with-current-buffer buf (comint-write-input-ring)))))
+      (add-hook 'kill-buffer-hook
+                (lambda ()
+                  (funcall akn/python-shell-history--exit)
+                  (remove-hook 'kill-emacs-hook akn/python-shell-history--exit))
+                nil t)
+      (unless noninteractive
+        (add-hook 'kill-emacs-hook akn/python-shell-history--exit))
+      (comint-read-input-ring t))))
 
 (add-to-list 'interpreter-mode-alist
              (cons (rx bos "uv" eos) #'python-mode))
+
+(setq-hook! 'python-base-mode-hook
+  tab-width 4)
 
 (use-package! pet
   :ghook ('python-base-mode-hook #'pet-mode -10)
@@ -1017,7 +1051,34 @@ or creates it if it does not exist."
         :map python-base-mode-map
         :localleader
         "v" #'pet-verify-setup)
-  (set-popup-rule! (rx bol "*pet info") :select nil :quit t))
+  (set-popup-rule! (rx bol "*pet info") :select nil :quit t)
+
+  ;; PERF: cache project-root, config-file, and `executable-find' lookups for
+  ;; remote/TRAMP files.
+  (defvar akn/pet-remote-cache (make-hash-table :test #'equal))
+  (defun akn/pet-remote-cache-clear (&rest _)
+    (interactive)
+    (clrhash akn/pet-remote-cache))
+  (advice-add #'pet-cache-clear-project :after #'akn/pet-remote-cache-clear)
+  (advice-add #'pet-cache-clear-all :after #'akn/pet-remote-cache-clear)
+  (defun akn/pet-remote-memoize (key thunk)
+    (let ((val (gethash key akn/pet-remote-cache 'akn--none)))
+      (if (eq val 'akn--none)
+          (puthash key (funcall thunk) akn/pet-remote-cache)
+        val)))
+  (defadvice! akn/pet-remote-cache-root-a (fn &rest args)
+    :around #'pet-project-root
+    (if (akn/file-remote-p default-directory)
+        (akn/pet-remote-memoize (list :root default-directory)
+                                (lambda () (apply fn args)))
+      (apply fn args)))
+  (defadvice! akn/pet-remote-cache-lookup-a (fn &rest args)
+    :around '(pet-executable-find pet-find-file-from-project)
+    (if-let* (((akn/file-remote-p default-directory))
+              (root (pet-project-root)))
+        (akn/pet-remote-memoize (list fn root args)
+                                (lambda () (apply fn args)))
+      (apply fn args))))
 
 ;;; racket
 ;; This has precedence over the file extension (#'auto-afadsfm) magic-fallback-mode-alist.
@@ -1184,6 +1245,8 @@ or creates it if it does not exist."
           (group-n 2 (+ (not (any "\t\n "))))))))
 
 (after! sh-script
+  (cl-callf copy-alist sh-builtins) ; avoid mutating quoted literal
+  (cl-callf copy-sequence (alist-get 'zsh sh-builtins)) ; avoid mutating quoted literal
   (akn/pushnew (cddr (alist-get 'zsh sh-builtins))
     "zstyle"
     ;; somem others from `man zshbuiltins':
@@ -1222,6 +1285,97 @@ or creates it if it does not exist."
 
   (defalias 'akn/kill-current-buffer #'boring-processes-kill-current-buffer)
   (map! [remap kill-current-buffer] #'boring-processes-kill-current-buffer))
+
+;;;; ghostel
+
+(use-package! ghostel
+  :defer t
+  :defer-incrementally t
+  :config
+  (defun +ghostel--kkp-app-p ()
+    nil)
+  (defun +ghostel--dumb-key (&rest args)
+    `(menu-item "" nil :filter
+      ,(lambda (&optional _)
+         (if (+ghostel--kkp-app-p)
+             #'ghostel--send-event
+           (cmd! (cl-loop for (key mod &rest _) on args by #'cddr
+                          do (funcall #'ghostel-send-key key mod)))))))
+  (map! :map (ghostel-semi-char-mode-map ghostel-char-mode-map)
+        :nviemorg "s-<left>"      (+ghostel--dumb-key "a" "ctrl")
+        :nviemorg "s-<right>"     (+ghostel--dumb-key "e" "ctrl")
+        :nviemorg "s-<backspace>" (+ghostel--dumb-key "u" "ctrl")
+        :nviemorg "M-<left>"      (+ghostel--dumb-key "b" "meta")
+        :nviemorg "M-<right>"     (+ghostel--dumb-key "f" "meta")
+        [remap undo]              (+ghostel--dumb-key "/" "ctrl")
+        [remap undo-fu-only-undo] (+ghostel--dumb-key "/" "ctrl")
+        [remap undo-only]         (+ghostel--dumb-key "/" "ctrl")
+        :nviemorg "s-z"           (+ghostel--dumb-key "/" "ctrl")
+        [remap undo-redo]         (+ghostel--dumb-key "x" "ctrl" "y" "ctrl")
+        [remap undo-fu-only-redo] (+ghostel--dumb-key "x" "ctrl" "y" "ctrl")
+        :nviemorg "s-Z"           (+ghostel--dumb-key "x" "ctrl" "y" "ctrl")
+        :nviemorg "M-<backspace>" #'ghostel--send-event)
+
+  (setopt ghostel-enable-osc52 t
+          ghostel-module-auto-install 'download)
+
+  (add-hook! 'ghostel-mode-hook
+    (defun +ghostel--set-field-every-command-h ()
+      (add-hook! '(pre-command-hook post-command-hook) :local
+        (defun +ghostel--set-field-h ()
+          (when-let* ((start-pos (and (markerp ghostel--line-input-start) (marker-position ghostel--line-input-start)))
+                      (end-pos (and (markerp ghostel--line-input-end) (marker-position ghostel--line-input-end)))
+                      ((< start-pos end-pos))
+                      (inhibit-read-only t))
+            (put-text-property start-pos end-pos 'field 'ghostel-input)
+            (put-text-property start-pos end-pos 'front-sticky t))
+          (save-excursion
+            (unless (get-text-property (point) 'ghostel-input)
+              (ignore-errors
+                (forward-char -1)))
+            (when-let* (((get-text-property (point) 'ghostel-input))
+                        (start-pos (previous-single-property-change (point) 'ghostel-input))
+                        (start-pos (1+ start-pos))
+                        (end-pos (next-single-property-change (point) 'ghostel-input)))
+              (put-text-property start-pos end-pos 'field 'ghostel-input)
+              (put-text-property start-pos end-pos 'front-sticky t))))))))
+
+;; NOTE: disable xterm-color before enabling these:
+
+;; (use-package! ghostel-compile
+;;   :defer t
+;;   :after-call compilation-start compile recompile
+;;   :init
+;;   (after! (:and compile ghostel) (require 'ghostel-compile))
+;;   (define-advice compilation-start (:around (fn &rest args) +ghostel-compile-global-a -95)
+;;     "Lazy load ghostel-compile when compilation-start is first called."
+;;     (if (featurep 'ghostel-compile)
+;;         (apply fn args)
+;;       (require 'ghostel-compile)
+;;       (apply #'compilation-start args)))
+;;   (map! [remap compile]   #'ghostel-compile
+;;         [remap recompile] #'ghostel-recompile)
+;;   :config
+;;   (advice-remove #'compilation-start 'compilation-start@+ghostel-compile-global-a)
+;;   (ghostel-compile-global-mode)
+;;   (when (modulep! :ui popup +defaults)
+;;     (set-popup-rule! "^\\*ghostel-compil"
+;;       :vslot -2 :size 0.3 :autosave t :quit t :ttl 0)))
+
+;; (use-package! ghostel-eshell
+;;   :when (modulep! :term eshell)
+;;   :ghook ('eshell-load-hook #'ghostel-eshell-visual-command-mode))
+
+;; (use-package! ghostel-comint
+;;   :ghook 'shell-mode-hook
+
+;;   :after-call comint-mode-hook
+;;   :config
+;;   (ghostel-comint-global-mode 1)
+
+;;   (add-hook! '(shell-mode-hook ghostel-comint-mode-hook)
+;;     (font-lock-mode -1)
+;;     (setq-local font-lock-function #'ignore)))
 
 ;;;; vterm
 (defadvice! akn/secret-paste-minibuffer-a (&rest _)
@@ -1382,8 +1536,6 @@ belongs according to the underlying terminal."
 ;;              "in window"
 ;;            "not in window"))))
 
-;; must declare before loading vterm
-(defvar vterm-buffer-name)
 (defun noct-run-with-vterm (command)
   "Run COMMAND in a vterm buffer.
 Open the vterm buffer reusing a window."
@@ -1397,7 +1549,7 @@ Open the vterm buffer reusing a window."
                                 ((eq major-mode 'dired-mode)
                                  (dired-get-filename nil t)))))
                           (and filename (file-relative-name filename))))))
-  (let ((vterm-buffer-name (format "*vterm command*"))) ;(car (split-string command))
+  (dlet ((vterm-buffer-name (format "*vterm command*"))) ;(car (split-string command))
     (vterm)
     (vterm-insert command)
     (with-current-buffer vterm-buffer-name

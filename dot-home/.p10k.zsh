@@ -30,9 +30,10 @@
 
   # The list of segments shown on the left. Fill it with the most important segments.
   typeset -g POWERLEVEL9K_LEFT_PROMPT_ELEMENTS=(
+    context                 # user@hostname
     # os_icon               # os identifier
     nix_shell               # nix shell (https://nixos.org/nixos/nix-pills/developing-with-nix-shell.html)
-    myshortdir                     # current directory
+    akn_shortdir            # current directory
     vcs                     # git status
     prompt_char             # prompt symbol
   )
@@ -42,7 +43,7 @@
   # automatically hidden when the input line reaches it. Right prompt above the
   # last prompt line gets hidden if it would overlap with left prompt.
   typeset -g POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS=(
-    mystatusnewline                  # exit code of the last command
+    akn_exit_status_newline # exit code of the last command
     command_execution_time  # duration of the last command
     background_jobs         # presence of background jobs
     direnv                  # direnv status (https://direnv.net/)
@@ -81,7 +82,6 @@
     gcloud                  # google cloud cli account and project (https://cloud.google.com/)
     google_app_cred         # google application credentials (https://cloud.google.com/docs/authentication/production)
     toolbox                 # toolbox name (https://github.com/containers/toolbox)
-    context                 # user@hostname
     nordvpn                 # nordvpn connection status, linux only (https://nordvpn.com/)
     ranger                  # ranger shell (https://github.com/ranger/ranger)
     nnn                     # nnn shell (https://github.com/jarun/nnn)
@@ -911,17 +911,15 @@
   typeset -g POWERLEVEL9K_CONTEXT_FOREGROUND=180
 
   # Context format when running with privileges: bold user@hostname.
-  typeset -g POWERLEVEL9K_CONTEXT_ROOT_TEMPLATE='%B%n@%m'
+  typeset -g POWERLEVEL9K_CONTEXT_ROOT_TEMPLATE='%B%n@%m:'
   # Context format when in SSH without privileges: user@hostname.
-  typeset -g POWERLEVEL9K_CONTEXT_{REMOTE,REMOTE_SUDO}_TEMPLATE='%n@%m'
+  typeset -g POWERLEVEL9K_CONTEXT_{REMOTE,REMOTE_SUDO}_TEMPLATE='%n@%m:'
   # Default context format (no privileges, no SSH): user@hostname.
-  typeset -g POWERLEVEL9K_CONTEXT_TEMPLATE='%n@%m'
+  typeset -g POWERLEVEL9K_CONTEXT_TEMPLATE='%n@%m:'
 
-  if ! [[ $USER != (#i)*ajai* || $HOST != (#i)*ajai* ]]; then
-    # Don't show context unless running with privileges or in SSH.
-    # Tip: Remove the next line to always show context.
-    typeset -g POWERLEVEL9K_CONTEXT_{DEFAULT,SUDO}_{CONTENT,VISUAL_IDENTIFIER}_EXPANSION=
-  fi
+  # Don't show context unless running with privileges or in SSH.
+  # I set this in ~/.zshrc if I'm on my regular computer/account.
+  # typeset -g POWERLEVEL9K_CONTEXT_{DEFAULT,SUDO}_{CONTENT,VISUAL_IDENTIFIER}_EXPANSION=
 
   # Custom icon.
   # typeset -g POWERLEVEL9K_CONTEXT_VISUAL_IDENTIFIER_EXPANSION='⭐'
@@ -1652,18 +1650,18 @@
   # Custom prefix.
   # typeset -g POWERLEVEL9K_TIME_PREFIX='%fat '
 
-  function prompt_myshortdir() {
+  function prompt_akn_shortdir() {
     _POWERLEVEL9K_SHORTEN_STRATEGY=truncate_to_last prompt_dir
   }
-  function instant_prompt_myshortdir() {
+  function instant_prompt_akn_shortdir() {
     _POWERLEVEL9K_SHORTEN_STRATEGY=truncate_to_last instant_prompt_dir
   }
 
-  function prompt_mystatusnewline() {
+  function prompt_akn_exit_status_newline() {
     prompt_status
     (( _p9k__status )) && echo "\e[31m ↳ $_p9k__status\e[0m"
   }
-  function instant_prompt_mystatusnewline() {
+  function instant_prompt_akn_exit_status_newline() {
     instant_prompt_status
   }
 
