@@ -44,10 +44,8 @@
 	autocrlf = input
 	safecrlf = warn
 	eol = lf
-[interactive]
-	diffFilter = delta --color-only
 [delta]
-	# Delta pager settings (https://github.com/dandavison/delta)
+	# https://github.com/dandavison/delta settings
 	navigate = true
 	# hyperlinks-file-link-format = "vscode://file/{path}:{line}"
 [alias]
