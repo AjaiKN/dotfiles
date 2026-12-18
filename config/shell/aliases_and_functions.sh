@@ -71,6 +71,24 @@ alias _='sudo '
 command -v sudoedit >/dev/null 2>&1 ||
 	alias sudoedit='\sudo -e'
 
+# grep: color and skip VCS/venv dirs (adapted from oh-my-zsh's grep.zsh).
+# OMZ probes grep's flags by running it, which is slow at startup, and probing
+# lazily via a shell function breaks `sudo grep`. So hardcode the flags, with
+# cheap (no-fork) guards for greps known to lack them:
+#   - GNU grep >= 2.5.4, macOS/FreeBSD grep, ugrep, toybox: all flags
+#   - BusyBox: --color only (no --exclude/--exclude-dir)
+#   - OpenBSD, Solaris/illumos, AIX, HP-UX native greps: none of these flags
+if [ /bin/grep -ef /bin/busybox ] || [ /usr/bin/grep -ef /bin/busybox ]; then
+	alias grep='grep --color=auto'
+else
+	case "$OSTYPE" in
+		openbsd*|solaris*|aix*|hpux*) ;;
+		*) alias grep='grep --color=auto --exclude-dir={.bzr,CVS,.git,.hg,.svn,.idea,.tox,.venv,venv}' ;;
+	esac
+fi
+alias egrep='grep -E'
+alias fgrep='grep -F'
+
 #copy file onto clipboard: cat #{file} | pbcopy
 #paste onto file: pbpaste > #{file}
 
