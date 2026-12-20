@@ -1,0 +1,24 @@
+#compdef rmlink
+#description remove symbolic links (and only symbolic links)
+
+local curcontext="$curcontext" state state_descr line expl ret=1
+typeset -A opt_args
+
+# -S: no options after `--`
+# -A '-*': no options after the first file
+_arguments -C -S -A '-*' \
+	'(- *)'{-h,--help}'[show usage]' \
+	'(- *)--version[show version]' \
+	'*:symbolic link:->links' && ret=0
+
+case $state in
+	links)
+		# Don't offer links that are already on the command line
+		line[CURRENT]=()
+		# Symlinks, plus directories so you can descend into them.
+		# (Not _files, since it falls back to all files when there are no symlinks.)
+		_wanted links expl 'symbolic link' _path_files -F line -g '*(@)' -/ && ret=0
+		;;
+esac
+
+return ret
