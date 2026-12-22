@@ -246,7 +246,7 @@ returns true."
            *extra common-lisp       ; if you've seen one lisp, you've seen them all
            *extra coq               ; proofs-as-programs
            *extra crystal           ; ruby at the speed of c
-           *extra csharp            ; unity, .NET, and mono shenanigans
+           *extra (csharp +dotnet +lsp +tree-sitter)            ; unity, .NET, and mono shenanigans
            *basic data              ; config/data formats
            *basic vimrc
            (dart +flutter)   ; paint ui and not much else
