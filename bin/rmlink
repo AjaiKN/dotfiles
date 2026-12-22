@@ -1,0 +1,41 @@
+#!/bin/sh
+
+set -eu
+
+ret=0
+
+print_usage() {
+	echo "Usage: $0 [--] FILE..."
+	echo "Remove the given symbolic links."
+	echo "Refuses to remove files that aren't symbolic links."
+}
+
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--version) echo "rmlink 0.1-pre"; exit ;;
+		-h|--help) print_usage; exit ;;
+		--) shift; break ;;
+		-*) printf "ERROR: Unknown option: %s\n" "$1" >&2; print_usage >&2; exit 1 ;;
+		*) break ;;
+	esac
+done
+if [ $# -eq 0 ]; then
+	print_usage >&2
+	exit 1
+fi
+
+for f in "$@"; do
+	f=${f%/}
+	if [ -L "$f" ]; then
+		printf 'Deleting: %s\n' "$(ls -ld -- "$f")"
+		rm -- "$f" || ret=$?
+	elif ! [ -e "$f" ]; then
+		>&2 printf "rmlink: %s: No such file or directory\n" "$f"
+		ret=1
+	else
+		>&2 printf "rmlink: not a symlink: %s\n" "$(ls -ld -- "$f")"
+		ret=1
+	fi
+done
+
+exit $ret

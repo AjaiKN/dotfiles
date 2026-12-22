@@ -50,6 +50,13 @@ if [ ! -e ~/.gitconfig ]; then
 		touch ~/.gitconfig
 	)
 fi
+if command -v delta git >/dev/null 2>&1 && delta=$(command -v delta 2>/dev/null); then
+	(
+		set -x
+		git config --global core.pager "'$delta'"
+		git config --global interactive.diffFilter "'$delta' --color-only"
+	)
+fi
 
 if [ "$(uname -s)" = "Darwin" ]; then
 	echo
