@@ -158,7 +158,8 @@ if !has('nvim') && empty($AKN_BUNDLED) && !is_root
 		Plug 'tpope/vim-fugitive', { 'commit': '3b753cf8c6a4dcde6edee8827d464ba9b8c4a6f0' }
 		Plug 'ctrlpvim/ctrlp.vim', Cond(!exists('g:vscode'), { 'commit': '0065942ef13ce28293e2b26cb622d035da050b44' })
 		Plug 'rhysd/git-messenger.vim', { 'commit': 'fd124457378a295a5d1036af4954b35d6b807385' }
-		Plug 'psliwka/vim-smoothie', { 'commit': 'df1e324e9f3395c630c1c523d0555a01d2eb1b7e' }
+		" Same requirements smoothie checks itself; it shows a blocking warning if they're not met.
+		Plug 'psliwka/vim-smoothie', Cond(has('patch-8.2.1978') && has('float') && has('timers'), { 'commit': 'df1e324e9f3395c630c1c523d0555a01d2eb1b7e' })
 		"Plug 'preservim/nerdtree'
 	call plug#end()
 endif
