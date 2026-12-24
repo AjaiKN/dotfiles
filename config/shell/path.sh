@@ -21,6 +21,7 @@ $HOME/.local/state/nix/profile/bin:\
 $HOME/.elan/bin:\
 $HOME/.cargo/bin:\
 $HOME/.poetry/bin:\
+$HOME/.dotnet/tools:\
 ${XDG_DATA_HOME:-$HOME/.local/share}/pnpm/bin:\
 /Applications/Emacs.app/Contents/MacOS/bin:\
 /Applications/Coq-Platform~8.16~2022.09.app/Contents/Resources/bin:\
