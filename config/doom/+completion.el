@@ -44,7 +44,7 @@
 
 ;; https://www.gnu.org/software/emacs/manual/html_node/emacs/Completion-Styles.html
 ;; also see `completion-category-defaults' and `completion-category-overrides'
-(after! (:or emacs orderless vertico)
+(akn/after-each! (emacs orderless vertico)
   (cond
    ((and (modulep! :completion vertico)
          (assoc 'orderless completion-styles-alist))
