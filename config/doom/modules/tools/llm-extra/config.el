@@ -153,6 +153,7 @@
 (use-package! claude-code-ide
   :defer t
   :config
+  (setq claude-code-ide-terminal-backend 'ghostel)
   (claude-code-ide-emacs-tools-setup)) ; Optionally enable Emacs MCP tools
 
 ;;; llm (https://github.com/ahyatt/llm) - library, supports many
