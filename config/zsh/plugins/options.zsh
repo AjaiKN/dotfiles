@@ -23,6 +23,7 @@ unsetopt flow_control       # Disable start/stop characters in shell editor.
 setopt hash_list_all # Whenever a command completion or spelling correction is attempted, make sure the entire command path is hashed first. This makes the first completion slower but avoids false reports of spelling errors.
 #### Expansion and Globbing
 setopt extended_glob # Treat the ‘#’, ‘~’ and ‘^’ characters as part of patterns for filename generation, etc. (An initial unquoted ‘~’ always produces named directory expansion.)
+setopt numeric_glob_sort # Sort numeric filenames matched by a glob numerically (`file2` before `file10`).
 #### History
 setopt extended_history       # record timestamp of command in HISTFILE (format: ': <beginning time>:<elapsed seconds>;<command>')
 setopt hist_expire_dups_first # delete duplicates first when HISTFILE size exceeds HISTSIZE
