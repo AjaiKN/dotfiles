@@ -731,6 +731,19 @@ This is so that when I add a hook on `doom-first-file-hook' (or similar)"
             akn/hooks-to-record))
     (dolist (h hooks) (add-hook h fn))))
 
+;;; akn/after-each!
+(defmacro akn/after-each! (packages &rest body)
+  "Run BODY after each one of PACKAGES loads.
+
+Unlike `after!' with `:or', which only runs BODY once (after the first of the
+packages loads), this runs BODY again every time another one of PACKAGES loads.
+This is useful for overriding settings that Doom (or the package itself) sets
+when a package loads. Include `emacs' in PACKAGES to also run BODY immediately."
+  (declare (indent 1))
+  (macroexp-progn
+   (cl-loop for package in packages
+            collect `(after! ,package ,@body))))
+
 ;;; helpers for macros
 (eval-and-compile
   (defun akn/function-body->function+args (fbody &optional prohibit-args)

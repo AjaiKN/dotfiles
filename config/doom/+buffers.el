@@ -48,7 +48,7 @@
 (set-popup-rule! (rx bol "*doom:scratch") :size 0.25 :side 'right)
 (after! ielm (set-popup-rule! (rx bol "*ielm") :size 10 :vslot -8 :select t :quit #'akn/insert-state-and-close-popup-h :ttl nil))
 ;; not working for term right now, but the others work
-(after! (:or term vterm shell eshell eat mistty)
+(akn/after-each! (term vterm shell eshell eat mistty)
   (set-popup-rule! (rx (or (seq bol "*doom:" (or "term" "vterm" "shell" "eshell" "ghostel") "-popup:")
                            (seq (or "*" "-") (or "eat" "mistty") "*")
                            (or "*ghostel" "ghostel*")

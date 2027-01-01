@@ -247,7 +247,7 @@ So to get the string deleted after a change, use M-y or C-p."
         [remap evil-snipe-F]               #'evil-quickscope-find-char-backward
         [remap evil-snipe-t]               #'evil-quickscope-find-char-to
         [remap evil-snipe-T]               #'evil-quickscope-find-char-to-backward)
-  (after! (:or evil evil-snipe)
+  (akn/after-each! (evil evil-snipe)
     (akn/prioritize-minor-mode-keymap 'evil-quickscope-mode))
 
   ;; HACK: Since evil-quickscope and evil-snipe both try to override the motion

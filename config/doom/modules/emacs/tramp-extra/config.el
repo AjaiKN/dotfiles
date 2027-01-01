@@ -117,7 +117,7 @@
           "find . -type f | cut -c3- | tr '\\n' '\\0'")))
 
 ;; from Doom: add `tramp-file-name-regexp' to `vc-ignore-dir-regexp'
-(after! (:or vc-hooks tramp)
+(akn/after-each! (vc-hooks tramp)
   (setq vc-ignore-dir-regexp
         (rx (or (regexp locate-dominating-stop-dir-regexp)
                 (regexp tramp-file-name-regexp)

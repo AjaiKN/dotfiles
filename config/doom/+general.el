@@ -1845,7 +1845,7 @@ Use \\[visible-mode] to show the full hashes."
    evil-want-fine-undo t))
 
 ;; Increase undo history limits
-(after! (:or emacs undo-fu undo-tree)
+(akn/after-each! (emacs undo-fu undo-tree)
   (let ((kb 1000))
     ;; NOTE: this config.el file is 285kb (as of 2024-08-10)
     ;;                                                              Defaults:

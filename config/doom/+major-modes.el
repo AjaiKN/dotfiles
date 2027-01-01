@@ -853,6 +853,12 @@ off again if you're dealing with non-compressed plist files."
 (after! (:or emacs sly)
   (when (boundp 'sly-contribs)
     (add-to-list 'sly-contribs 'sly-mrepl)))
+;; Doom's :lang common-lisp tries to do this with (after! (:or emacs sly) ...),
+;; but since doomemacs/core@cbc0f084c that only runs once, at startup, and sly
+;; adds the hook again when it loads.
+;; TODO: remove once Doom fixes this
+(after! sly
+  (remove-hook 'lisp-mode-hook #'sly-editing-mode))
 (after! (:and sly sly-mrepl)
   (akn/load! "./lisp/sly-mrepl-sly-db")
   (map! :map sly-db-mode-map
