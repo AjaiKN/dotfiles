@@ -126,6 +126,9 @@
   :defer t
   :config
   (setq agent-shell-preferred-agent-config '(preselect . claude-code))
+  ;; All Emacs instances share one saved-sessions file, so my two daemons would
+  ;; overwrite each other's sessions.
+  (setq agent-shell-remember-sessions nil)
   (add-hook 'agent-shell-mode-hook #'akn/mark-buffer-real)
   (map! :map agent-shell-mode-map
         "s-w" #'bury-buffer))
