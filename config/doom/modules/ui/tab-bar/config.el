@@ -220,6 +220,17 @@ new project directory.")
                                          ((featurep :system 'linux) 0.35)
                                          (t 0.35)))
 
+  ;; HACK: Since f608924, bufferlo asks about duplicates whenever you undelete a
+  ;; bookmarked frame or reopen a bookmarked tab, even if there's no duplicate.
+  (defadvice! +bufferlo--undelete-without-duplicate-a (fn bookmark-name thing policy mode &rest args)
+    :around #'bufferlo--bookmark-get-duplicate-policy
+    (if (and (eq mode 'undelete)
+             (<= (seq-count (lambda (abm) (equal bookmark-name (car abm)))
+                            (bufferlo--active-bookmarks))
+                 1))
+        'allow
+      (apply fn bookmark-name thing policy mode args)))
+
   (akn/after-idle! (13 :each-idle t :timer-name akn/bufferlo-autosave-timer)
     (bufferlo-bookmarks-save))
 
