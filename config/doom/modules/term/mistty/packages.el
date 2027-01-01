@@ -1,3 +1,3 @@
 ;;; term/mistty/packages.el -*- lexical-binding: t; no-byte-compile: t; -*-
 
-(package! mistty :pin "c9aa095e40b2f739985327e8aba25de8db2d361f")
+(package! mistty :pin "f6c0bb0eda36d77b00fb1dbc7db41cd28eac698d")

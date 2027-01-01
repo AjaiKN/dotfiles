@@ -17,7 +17,7 @@
 (package! outli :pin "36a5048805f363b3161c8d0a96cd904351231c91"
   :recipe (:host github :repo "jdtsmith/outli"))
 
-(package! outline-indent :pin "8d4cc855d9447a57d4361792c5cd4c4a7dbdaecc")
+(package! outline-indent :pin "50845939b19ed45c335872802e54a358ebe03043")
 
 (package! comint-fold :pin "0dd06663d4e666c20650c3556fe4985731dd600f"
   :recipe (:host github :repo "jdtsmith/comint-fold"))

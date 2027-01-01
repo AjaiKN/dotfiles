@@ -1,3 +1,3 @@
 ;;; emacs/elmacro/packages.el -*- lexical-binding: t; no-byte-compile: t; -*-
 
-(package! elmacro :pin "c1966740ad94f2232581d622d09f8d4cfaecd016")
+(package! elmacro :pin "43aa222c6123ca72e473590ffb5e67db4f739943")

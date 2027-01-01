@@ -6,6 +6,6 @@
 
 (when (modulep! +rpc)
   (package! msgpack :pin "5353a7b2da854c843cbec4536996242001f63471")
-  (package! tramp-rpc :pin "c00e7171cb390a8bf53ec818ea95167a0d8b7945"
+  (package! tramp-rpc :pin "bd220dcbe1c67f6d11d4d1369fa1a8e6b54df546"
     :recipe (:host github :repo "ArthurHeymans/emacs-tramp-rpc"
              :files (:defaults "**/*"))))

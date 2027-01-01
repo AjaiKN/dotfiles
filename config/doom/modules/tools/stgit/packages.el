@@ -1,3 +1,3 @@
 ;;; tools/stgit/packages.el -*- lexical-binding: t; no-byte-compile: t; -*-
 
-(package! stgit :pin "b284e3826e0314693e2f61039b9167ce1b2d7e1d")
+(package! stgit :pin "939d2adf63c14dfde2c799987a04ef72548e3295")

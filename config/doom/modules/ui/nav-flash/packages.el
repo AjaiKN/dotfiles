@@ -1,4 +1,4 @@
 ;;; ui/nav-flash/packages.el -*- lexical-binding: t; no-byte-compile: t; -*-
 
-(package! pulsar :pin "83d53271a0ec2728ef36b45704d47bafd170e814"
+(package! pulsar :pin "4756d7137fc194ae9eff844d05f9b6d9c5fbc058"
   :recipe (:host github :repo "protesilaos/pulsar"))

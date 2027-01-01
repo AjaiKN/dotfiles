@@ -1,14 +1,14 @@
 ;;; tools/llm-extra/packages.el -*- lexical-binding: t; no-byte-compile: t; -*-
 
-(package! copilot :pin "56c043ae5078c4f8e13538c45f2a4227c9c1eb00"
+(package! copilot :pin "3b6669b1ebec54261d48c77922859d97e97281c5"
   :recipe (:host github :repo "zerolfx/copilot.el" :files ("*.el" "dist")))
 
 ;; (package! gptel :pin "8329ee709ebf91d59a07dc13f193f173118b1ae2")
 (package! evedel :pin "d979801f5f496ff20aebf4c3343bffcd0e0d3a0b")
 
-(package! ellama :pin "b6e71f41583e85d2e1fe93ccaa34593f7b4015b8")
+(package! ellama :pin "ab01c00a2e10523443f483173453e3841739434b")
 
-(package! llm :pin "38cfcf96b55e5a042862a099661ad706b60755d0")
+(package! llm :pin "a776169c1a49e18ff43802453046d4b9edfb4d53")
 
 (package! magit-gptcommit :pin "b3ac0bfad8b06b6930dc4e35e3adefb4b6646193")
 
@@ -22,7 +22,7 @@
 (package! agent-shell-macext :pin "41e0a7d31434a0f3fe08c83d9acc45b5402bd3b7"
   :recipe (:host github :repo "cxa/agent-shell-macext"))
 
-(package! claude-code-ide :pin "50a3d55262805d7207889ed429ff30da96fbf68b"
+(package! claude-code-ide :pin "3e742ae7da47ef61091cc45d0f9e11172c376431"
   :recipe (:host github :repo "manzaltu/claude-code-ide.el"))
 
 (package! chat :pin "a14df12bda3951e53553426629f4af7a638f6eee" :disable t
@@ -33,7 +33,7 @@
 ;; - https://old.reddit.com/r/emacs/comments/1in88k6/aidermacs_aider_ai_pair_programming_in_emacs/
 ;; - https://old.reddit.com/r/emacs/comments/1j5j1s9/aidermacs_in_action_emacs_ai_pair_programming_w/
 ;; (package! aider)
-(package! aidermacs :pin "03ec5747b87920678d0b0ad8bc798ec0e5923125")
+(package! aidermacs :pin "68f55244b2013afe090c9b78c61c38177ea38d63")
 
 (package! semext :pin "6d05e243d066c2f8b3cd44081ea31cb1c445e535"
   :recipe (:host github :repo "ahyatt/semext"))

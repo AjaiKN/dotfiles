@@ -25,10 +25,10 @@
 ;;; new packages
 ;; (package! ____________________ :pin "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" :disable ________________________________________ :recipe ___)
 ;;;; Required
-(package! shut-up :type 'core     :pin "ed62a7fefdf04c81346061016f1bc69ca045aaf6") ;also see fork https://github.com/jamescherti/be-quiet.el
+(package! shut-up :type 'core     :pin "2f015df0b678c4eac90a561c65d8f31f6d7b73d1") ;also see fork https://github.com/jamescherti/be-quiet.el
 (package! akn  :type 'core     :recipe (:local-repo "lisp/akn")) ;:build (:not compile)))
 (package! boring-processes :recipe (:local-repo "lisp/boring-processes")) ;TODO: shouldn't be required
-(package! el-patch :pin "6eefe13ac8d985c730c83b676cee9c55579eeb91")
+(package! el-patch :pin "65becb3408c33ad927a791ef2105627f097f9c73")
 ;;;; Making repos local
 (when (file-exists-p "~/prog/emacs/minizinc-ts-mode")
   (package! minizinc-ts-mode :recipe (:local-repo "~/prog/emacs/minizinc-ts-mode")))
@@ -38,7 +38,7 @@
 (package! transient-showcase      :pin "ac2bbe6a6be5f7c8f2251517d50410991db66cfa" :disable (not (modulep! :lang emacs-lisp))        :recipe (:host github :repo "positron-solutions/transient-showcase"))
 (package! page-break-lines        :pin "bd5eecd6580481fc37ed41c32d3c18cb49f4af57" :disable (not (or (modulep! :lang cc) (modulep! :lang emacs-lisp))))
 (package! elisp-indent-docstrings                   :disable (not (modulep! :lang emacs-lisp))        :recipe (:local-repo "lisp/elisp-indent-docstrings"))
-(package! valign                  :pin "994231615f4abb2f05bdfde2f312e4239a998192" :disable (not (modulep! :lang org)))
+(package! valign                  :pin "845243920c7d0956345c9beb43f7456232e3e846" :disable (not (modulep! :lang org)))
 (package! org-wc                  :pin "65e2caaeaeea01b4ab3ab3cd964c911297885a0f" :disable (not (modulep! :lang org)))
 (package! org-appear              :pin "77d23efec5f5c25fc0798364d2b51a3ce3d8d518" :disable (not (modulep! :lang org)))
 (package! org-super-agenda        :pin "fb20ad9c8a9705aa05d40751682beae2d094e0fe" :disable (not (modulep! :lang org)))
@@ -48,7 +48,7 @@
 (package! astro-ts-mode           :pin "78e7e942011839bd4f4de0a1d8460f5879ba4ca5" :disable (not (modulep! :lang web)))
 (package! launchctl               :pin "c9b7e93f5ec6fa504dfb03d60571cf3e5dc38e12" :disable (not (modulep! :os macos)))
 (package! eshell-vterm            :pin "20f4b246fa605a1533cdfbe3cb7faf31a24e3d2e" :disable (not (and (modulep! :term eshell) (modulep! :term vterm))))
-(package! coterm                  :pin "6c2fff4487f1b923f4b55986c15671b2e8d512ee" :disable (not (modulep! :term shell)))
+(package! coterm                  :pin "0d66221e70c47b2b62039c9613dd2da22e84bdaf" :disable (not (modulep! :term shell)))
 (package! magit-delta             :pin "5fc7dbddcfacfe46d3fd876172ad02a9ab6ac616" :disable (not (modulep! :tools magit)))
 (package! magit-todos             :pin "7294a95580bddf7232f2d205efae312dc24c5f61" :disable (not (modulep! :tools magit)))
 ;;;; :ui
