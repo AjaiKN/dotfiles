@@ -26,4 +26,4 @@
   :config
   (when (executable-find "rage")
    (setopt age-program "rage"))
-  (shut-up (age-file-enable)))
+  (age-file-enable))
